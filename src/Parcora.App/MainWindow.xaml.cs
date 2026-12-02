@@ -10,6 +10,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        if (v != null) Title += $" - v{v.Major}.{v.Minor}.{v.Build}";
         ShowHome();
     }
 

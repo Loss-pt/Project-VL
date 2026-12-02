@@ -1,23 +1,55 @@
-name: Build Parcora (Windows)
+name: Build et release Parcora (Windows)
 
 on:
   push:
     branches: [ "claude/**", main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
+      - name: Lire la version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION invalide : '$v' (attendu X.Y.Z)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
       - name: Tests
         run: dotnet test src/Parcora.Tests -c Release
+
       - name: Publication (exécutable autonome win-x64)
-        run: dotnet publish src/Parcora.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+        run: >
+          dotnet publish src/Parcora.App -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      - name: Renommer l'exécutable
+        shell: pwsh
+        run: Copy-Item publish/Parcora.exe "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: Parcora-win-x64
-          path: publish/Parcora.exe
+          name: Parcora-${{ steps.ver.outputs.version }}-win-x64
+          path: Parcora-${{ steps.ver.outputs.version }}-win-x64.exe
+
+      - name: Publier la release GitHub (si cette version n'existe pas encore)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v${{ steps.ver.outputs.version }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host "La release $tag existe déjà : rien à publier. Incrémentez VERSION pour une nouvelle release."; exit 0 }
+          gh release create $tag "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe" --target ${{ github.sha }} --title "Parcora $tag" --notes-file CHANGELOG.md --latest
