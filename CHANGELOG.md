@@ -2,6 +2,11 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.5.0 - 2 décembre 2026
+- Transport Manager : le tableau des véhicules reprend exactement vos colonnes : N° de parc, Marque, Modèle, Places, Portes, Carburant, Observation (le contrôle technique n'y figure plus).
+- Import Excel/CSV adapté à votre fichier « TM Fil blue » : colonnes reconnues automatiquement, « DL CT » ignoré, « Colonne 1 » lue comme Observation, « Gaz » reconnu comme GNV, lignes vides ignorées.
+- Les données existantes sont conservées (la colonne « Portes » est ajoutée automatiquement).
+
 ## 0.4.0 - 2 décembre 2026
 - Rappels Windows : notification même quand Parcora est fermé (tâche planifiée quotidienne + ouverture de session), à activer dans Paramètres avec l'heure souhaitée.
 - Import Excel (.xlsx, .xls, .ods) en plus du CSV, avec la même fenêtre d'aperçu.

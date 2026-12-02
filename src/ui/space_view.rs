@@ -49,7 +49,6 @@ pub struct SpaceView {
     import: Option<ImportResult>,
 }
 
-const GAME_CATS: &[VehicleCategory] = &[VehicleCategory::UrbanBus, VehicleCategory::ArticulatedBus, VehicleCategory::Midibus, VehicleCategory::Coach, VehicleCategory::ServiceVehicle, VehicleCategory::Other];
 const PERSONAL_CATS: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
 const FLEET_CATS: &[VehicleCategory] = &[VehicleCategory::UrbanBus, VehicleCategory::ArticulatedBus, VehicleCategory::Midibus, VehicleCategory::Coach, VehicleCategory::ServiceVehicle];
 
@@ -218,18 +217,15 @@ impl SpaceView {
         let new_vehicle = move || Vehicle { category: default_category(space), ..Vehicle::default() };
         match space {
             Space::Game => editable_table(ui, "veh-game",
-                &[("Catégorie", 150.0), ("Marque", 160.0), ("Modèle", 190.0), ("Prix d'achat", 100.0), ("Date d'achat", 110.0), ("Usure %", 70.0), ("Confort %", 80.0), ("Places", 70.0), ("Statut", 120.0), ("Notes", 220.0)],
+                &[("N° de parc", 90.0), ("Marque", 160.0), ("Modèle", 190.0), ("Places", 70.0), ("Portes", 70.0), ("Carburant", 110.0), ("Observation", 320.0)],
                 &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle,
                 |ui, id, c, v| match c {
-                    0 => enum_combo(ui, id, &mut v.category, GAME_CATS, |x| x.label()),
+                    0 => opt_text_cell(ui, &mut v.fleet_number),
                     1 => { let cat = v.category; suggest_cell(ui, id, &mut v.brand, || catalog::brands(cat)) }
                     2 => { let (cat, b) = (v.category, v.brand.clone()); suggest_cell(ui, id, &mut v.model, || catalog::models(cat, b.as_deref())) }
-                    3 => opt_f64_cell(ui, id, &mut v.purchase_price),
-                    4 => opt_date_cell(ui, id, &mut v.purchase_date),
-                    5 => opt_int_cell(ui, id, &mut v.wear),
-                    6 => opt_int_cell(ui, id, &mut v.comfort),
-                    7 => opt_int_cell(ui, id, &mut v.seats_sitting),
-                    8 => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
+                    3 => opt_int_cell(ui, id, &mut v.seats_sitting),
+                    4 => opt_int_cell(ui, id, &mut v.doors),
+                    5 => enum_combo(ui, id, &mut v.energy, EnergyType::ALL, |x| x.label()),
                     _ => opt_text_cell(ui, &mut v.notes),
                 }),
             Space::Personal => editable_table(ui, "veh-perso",

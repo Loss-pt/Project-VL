@@ -35,7 +35,7 @@ pub fn parse_csv(text: &str, delim: char) -> Vec<Vec<String>> {
 }
 
 fn parse_enum<T: Copy>(v: &str, all: &[T], label: impl Fn(T) -> &'static str, name: impl Fn(T) -> String) -> Option<T> {
-    let n = norm(v);
+    let n = match norm(v).as_str() { "gaz" | "gnc" | "biogaz" => "gnv".to_string(), "hybrid" => "hybride".to_string(), "electrique" | "electric" => "electrique".to_string(), o => o.to_string() };
     all.iter().copied().find(|e| norm(label(*e)) == n || norm(&name(*e)) == n)
 }
 
@@ -59,17 +59,24 @@ pub fn import_rows(rows: Vec<Vec<String>>, default_category: VehicleCategory) ->
         let line = n + 1;
         let name = get(r, &["nom", "name", "vehicule"]); let plate = get(r, &["immatriculation", "plaque", "immat"]);
         let brand = get(r, &["marque"]); let model = get(r, &["modele"]);
+        let only_blank = get(r, &["numero", "nparc", "numeroparc", "numerodeparc", "parc", "place", "places", "porte", "portes", "observation", "observations", "colonne1", "notes", "remarques"]).is_none();
+        if name.is_none() && plate.is_none() && brand.is_none() && model.is_none() && only_blank { continue; } // ligne vide (seul le carburant est renseigné)
         if name.is_none() && plate.is_none() && brand.is_none() && model.is_none() {
             errors.push(format!("Ligne {line} : ni marque, modèle, nom ni immatriculation, ignorée.")); continue;
         }
         let mut v = Vehicle { name: name.unwrap_or_default(), plate, category: default_category, brand, model, vin: get(r, &["vin"]),
-            fleet_number: get(r, &["numero", "nparc", "numeroparc", "parc"]), notes: get(r, &["notes", "remarques"]), ..Vehicle::default() };
+            fleet_number: get(r, &["numero", "nparc", "numeroparc", "numerodeparc", "parc"]), notes: get(r, &["observation", "observations", "colonne1", "notes", "remarques"]), ..Vehicle::default() };
+        for (keys, label) in [(&["place", "places", "sieges"][..], "places"), (&["porte", "portes"][..], "portes")] {
+            if let Some(x) = get(r, keys) {
+                match x.replace(',', ".").parse::<f64>() { Ok(n) if n >= 0.0 => { if label == "places" { v.seats_sitting = Some(n as i64) } else { v.doors = Some(n as i64) } } _ => errors.push(format!("Ligne {line} : {label} invalide « {x} ».")) }
+            }
+        }
         if let Some(y) = get(r, &["annee"]) { match y.parse() { Ok(n) => v.year = Some(n), Err(_) => errors.push(format!("Ligne {line} : année invalide « {y} ».")) } }
         if let Some(k) = get(r, &["km", "kilometrage"]) { match k.replace([' ', '\u{a0}'], "").parse() { Ok(n) => v.mileage = n, Err(_) => errors.push(format!("Ligne {line} : kilométrage invalide « {k} ».")) } }
         if let Some(c) = get(r, &["categorie", "type"]) {
             match parse_enum(&c, VehicleCategory::ALL, |e| e.label(), |e| format!("{e:?}")) { Some(x) => v.category = x, None => errors.push(format!("Ligne {line} : catégorie inconnue « {c} ».")) }
         }
-        if let Some(e) = get(r, &["energie", "carburant", "motorisation"]) {
+        if let Some(e) = get(r, &["energie", "carburant", "caburant", "motorisation"]) {
             match parse_enum(&e, EnergyType::ALL, |x| x.label(), |x| format!("{x:?}")) { Some(x) => v.energy = x, None => errors.push(format!("Ligne {line} : énergie inconnue « {e} ».")) }
         }
         list.push(v);

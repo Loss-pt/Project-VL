@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS Vehicles (
     PurchasePrice REAL NULL, PurchaseDate TEXT NULL,
     Wear INTEGER NULL, Comfort INTEGER NULL,
     OwnerId INTEGER NULL,
+    Doors INTEGER NULL,
     CONSTRAINT FK_Vehicles_Owners_OwnerId FOREIGN KEY (OwnerId) REFERENCES Owners (Id) ON DELETE SET NULL
 );
 CREATE TABLE IF NOT EXISTS Documents (
@@ -92,6 +93,10 @@ pub fn open_db(path: &Path) -> DbResult<Connection> {
     conn.busy_timeout(std::time::Duration::from_secs(5)).map_err(err)?;
     conn.execute_batch("PRAGMA foreign_keys = ON;").map_err(err)?;
     conn.execute_batch(SCHEMA).map_err(err)?;
+    // migration : colonne « Portes » ajoutée en 0.5.0
+    let has_doors = conn.prepare("PRAGMA table_info(Vehicles)").map_err(err)?
+        .query_map([], |r| r.get::<_, String>(1)).map_err(err)?.filter_map(|x| x.ok()).any(|n| n == "Doors");
+    if !has_doors { conn.execute_batch("ALTER TABLE Vehicles ADD COLUMN Doors INTEGER NULL;").map_err(err)?; }
     Ok(conn)
 }
 
@@ -108,7 +113,7 @@ pub fn load_all(c: &Connection) -> DbResult<SpaceData> {
     let mut d = SpaceData::default();
     d.owners = query(c, "SELECT Id, Name, Contact FROM Owners ORDER BY Id", |r| Ok(Owner { id: r.get(0)?, name: r.get(1)?, contact: r.get(2)? }))?;
     d.vehicles = query(c,
-        "SELECT Id, Name, FleetNumber, Brand, Model, Plate, Vin, Year, Mileage, Category, Energy, Status, SeatsSitting, SeatsStanding, EuroNorm, Notes, PurchasePrice, PurchaseDate, Wear, Comfort, OwnerId FROM Vehicles ORDER BY Id",
+        "SELECT Id, Name, FleetNumber, Brand, Model, Plate, Vin, Year, Mileage, Category, Energy, Status, SeatsSitting, SeatsStanding, EuroNorm, Notes, PurchasePrice, PurchaseDate, Wear, Comfort, OwnerId, Doors FROM Vehicles ORDER BY Id",
         |r| Ok(Vehicle {
             id: r.get(0)?, name: r.get(1)?, fleet_number: r.get(2)?, brand: r.get(3)?, model: r.get(4)?, plate: r.get(5)?, vin: r.get(6)?, year: r.get(7)?,
             mileage: r.get(8)?,
@@ -116,7 +121,7 @@ pub fn load_all(c: &Connection) -> DbResult<SpaceData> {
             energy: EnergyType::from_i64(r.get(10)?).unwrap_or(EnergyType::Diesel),
             status: VehicleStatus::from_i64(r.get(11)?).unwrap_or(VehicleStatus::InService),
             seats_sitting: r.get(12)?, seats_standing: r.get(13)?, euro_norm: r.get(14)?, notes: r.get(15)?,
-            purchase_price: r.get(16)?, purchase_date: g_date(r, 17)?, wear: r.get(18)?, comfort: r.get(19)?, owner_id: r.get(20)?,
+            purchase_price: r.get(16)?, purchase_date: g_date(r, 17)?, wear: r.get(18)?, comfort: r.get(19)?, owner_id: r.get(20)?, doors: r.get(21)?,
         }))?;
     d.documents = query(c, "SELECT Id, VehicleId, Type, Label, DueDate, FilePath FROM Documents ORDER BY Id", |r| Ok(VehicleDocument {
         id: r.get(0)?, vehicle_id: r.get(1)?, doc_type: DocumentType::from_i64(r.get(2)?).unwrap_or(DocumentType::Other), label: r.get(3)?, due_date: g_date(r, 4)?, file_path: r.get(5)? }))?;
@@ -171,17 +176,17 @@ pub fn save_all(conn: &mut Connection, d: &mut SpaceData) -> DbResult<()> {
     for v in d.vehicles.iter_mut() {
         if let Some(o) = v.owner_id { if !owner_ids.contains(&o) { v.owner_id = None; } }
         let n = if v.id != 0 {
-            tx.execute("UPDATE Vehicles SET Name=?2, FleetNumber=?3, Brand=?4, Model=?5, Plate=?6, Vin=?7, Year=?8, Mileage=?9, Category=?10, Energy=?11, Status=?12, SeatsSitting=?13, SeatsStanding=?14, EuroNorm=?15, Notes=?16, PurchasePrice=?17, PurchaseDate=?18, Wear=?19, Comfort=?20, OwnerId=?21 WHERE Id=?1",
+            tx.execute("UPDATE Vehicles SET Name=?2, FleetNumber=?3, Brand=?4, Model=?5, Plate=?6, Vin=?7, Year=?8, Mileage=?9, Category=?10, Energy=?11, Status=?12, SeatsSitting=?13, SeatsStanding=?14, EuroNorm=?15, Notes=?16, PurchasePrice=?17, PurchaseDate=?18, Wear=?19, Comfort=?20, OwnerId=?21, Doors=?22 WHERE Id=?1",
                 rusqlite::params_from_iter(std::iter::once(rusqlite::types::Value::Integer(v.id)).chain(vec_values(&v.name, v)))).map_err(err)?
         } else { 0 };
         if n == 0 {
             let vals = vec_values(&v.name, v);
             if v.id == 0 {
-                tx.execute("INSERT INTO Vehicles (Name, FleetNumber, Brand, Model, Plate, Vin, Year, Mileage, Category, Energy, Status, SeatsSitting, SeatsStanding, EuroNorm, Notes, PurchasePrice, PurchaseDate, Wear, Comfort, OwnerId) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",
+                tx.execute("INSERT INTO Vehicles (Name, FleetNumber, Brand, Model, Plate, Vin, Year, Mileage, Category, Energy, Status, SeatsSitting, SeatsStanding, EuroNorm, Notes, PurchasePrice, PurchaseDate, Wear, Comfort, OwnerId, Doors) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
                     rusqlite::params_from_iter(vals)).map_err(err)?;
                 v.id = tx.last_insert_rowid();
             } else {
-                tx.execute("INSERT INTO Vehicles (Id, Name, FleetNumber, Brand, Model, Plate, Vin, Year, Mileage, Category, Energy, Status, SeatsSitting, SeatsStanding, EuroNorm, Notes, PurchasePrice, PurchaseDate, Wear, Comfort, OwnerId) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
+                tx.execute("INSERT INTO Vehicles (Id, Name, FleetNumber, Brand, Model, Plate, Vin, Year, Mileage, Category, Energy, Status, SeatsSitting, SeatsStanding, EuroNorm, Notes, PurchasePrice, PurchaseDate, Wear, Comfort, OwnerId, Doors) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)",
                     rusqlite::params_from_iter(std::iter::once(rusqlite::types::Value::Integer(v.id)).chain(vals))).map_err(err)?;
             }
         }
@@ -241,7 +246,7 @@ pub fn save_all(conn: &mut Connection, d: &mut SpaceData) -> DbResult<()> {
     tx.commit().map_err(err)
 }
 
-/// Les 20 colonnes de Vehicles (hors Id), dans l'ordre des requêtes SQL.
+/// Les 21 colonnes de Vehicles (hors Id), dans l'ordre des requêtes SQL.
 fn vec_values(_n: &str, v: &Vehicle) -> Vec<rusqlite::types::Value> {
     use rusqlite::types::Value as V;
     let s = |o: &Option<String>| match norm(o) { Some(x) => V::Text(x), None => V::Null };
@@ -249,5 +254,5 @@ fn vec_values(_n: &str, v: &Vehicle) -> Vec<rusqlite::types::Value> {
     vec![V::Text(v.name.trim().to_string()), s(&v.fleet_number), s(&v.brand), s(&v.model), s(&v.plate), s(&v.vin), oi(v.year), V::Integer(v.mileage),
         V::Integer(v.category.as_i64()), V::Integer(v.energy.as_i64()), V::Integer(v.status.as_i64()), oi(v.seats_sitting), oi(v.seats_standing),
         s(&v.euro_norm), s(&v.notes), match v.purchase_price { Some(x) => V::Real(x), None => V::Null },
-        match v.purchase_date { Some(x) => V::Text(date_to_sql(x)), None => V::Null }, oi(v.wear), oi(v.comfort), oi(v.owner_id)]
+        match v.purchase_date { Some(x) => V::Text(date_to_sql(x)), None => V::Null }, oi(v.wear), oi(v.comfort), oi(v.owner_id), oi(v.doors)]
 }

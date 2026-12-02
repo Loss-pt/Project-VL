@@ -61,6 +61,7 @@ pub struct Vehicle {
     pub seats_sitting: Option<i64>,
     pub seats_standing: Option<i64>,
     pub euro_norm: Option<String>,
+    pub doors: Option<i64>,
     pub notes: Option<String>,
     // Transport Manager (jeu)
     pub purchase_price: Option<f64>,
@@ -76,7 +77,7 @@ impl Default for Vehicle {
         Vehicle {
             id: 0, name: String::new(), fleet_number: None, brand: None, model: None, plate: None, vin: None, year: None,
             mileage: 0, category: VehicleCategory::Car, energy: EnergyType::Diesel, status: VehicleStatus::InService,
-            seats_sitting: None, seats_standing: None, euro_norm: None, notes: None,
+            seats_sitting: None, seats_standing: None, euro_norm: None, doors: None, notes: None,
             purchase_price: None, purchase_date: None, wear: None, comfort: None, owner_id: None,
         }
     }

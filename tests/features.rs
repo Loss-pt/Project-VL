@@ -137,3 +137,27 @@ fn reminders_summary_dedup_and_encoding() {
     assert!(script.contains("A &amp; B &lt;x&gt;") && script.contains("l''ligne&#10;2"));
     assert_eq!(reminders::encode_powershell("Hi"), "SABpAA==");
 }
+
+#[test]
+fn transport_manager_excel_columns_are_imported() {
+    use parcora::models::*;
+    let rows = parcora::excel::read_rows(std::path::Path::new("tests/data/tm_fil_bleu.xlsx")).unwrap();
+    let r = parcora::csv_import::import_rows(rows, VehicleCategory::UrbanBus);
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    assert_eq!(r.vehicles.len(), 34);
+    let v = &r.vehicles[0];
+    assert_eq!(v.fleet_number.as_deref(), Some("290"));
+    assert_eq!((v.brand.as_deref(), v.model.as_deref()), (Some("Vanhool"), Some("New A360")));
+    assert_eq!((v.seats_sitting, v.doors, v.energy), (Some(115), Some(2), EnergyType::Diesel));
+    assert!(r.vehicles.iter().any(|v| v.notes.as_deref().map_or(false, |n| n.starts_with("ex fil Rouge"))));
+    assert!(r.vehicles.iter().any(|v| v.energy == EnergyType::Cng));
+    // aller-retour base de données (colonne Portes)
+    let dir = std::env::temp_dir().join(format!("parcora-tm-{}", std::process::id()));
+    let store = parcora::db::SpaceStore::new(dir.clone()).unwrap();
+    let mut conn = store.open(Space::Game).unwrap();
+    let mut d = SpaceData::default(); d.vehicles = r.vehicles;
+    parcora::db::save_all(&mut conn, &mut d).unwrap();
+    let back = parcora::db::load_all(&conn).unwrap();
+    assert_eq!(back.vehicles[0].doors, Some(2));
+    let _ = std::fs::remove_dir_all(dir);
+}
