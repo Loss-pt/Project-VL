@@ -230,7 +230,7 @@ impl SpaceView {
                                         ui.vertical(|ui| {
                                             for v in values.iter() {
                                                 ui.horizontal(|ui| {
-                                                    if let Some(bytes) = options::image(f.key, v) { ui.add(egui::Image::from_bytes(format!("bytes://opt-{v}"), bytes).fit_to_exact_size(egui::vec2(24.0, 24.0))); }
+                                                    if let Some(bytes) = options::image(f.key, v) { option_image(ui, bytes); }
                                                     let mut on = chosen.iter().any(|c| c == v);
                                                     if ui.checkbox(&mut on, *v).changed() {
                                                         if on { chosen.push(v.to_string()); } else { chosen.retain(|c| c != v); }

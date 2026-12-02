@@ -86,24 +86,32 @@ pub fn owner_combo(ui: &mut Ui, id: Id, v: &mut Option<i64>, owners: &[(i64, Str
     });
 }
 
+/// Petite image d'option (conserve les proportions).
+pub fn option_image(ui: &mut Ui, bytes: &'static [u8]) {
+    ui.add(egui::Image::from_bytes(format!("bytes://opt-{:p}", bytes.as_ptr()), bytes).max_size(egui::vec2(170.0, 30.0)));
+}
+
 /// Liste déroulante avec recherche (sur n'importe quelle partie du nom) et saisie libre.
 pub fn suggest_cell(ui: &mut Ui, id: Id, val: &mut Option<String>, options: impl FnOnce() -> Vec<String>, icon: &dyn Fn(&str) -> Option<&'static [u8]>) {
     let current = val.clone().unwrap_or_default();
     let shown = if current.is_empty() { "—".to_string() } else { current.clone() };
     let (qid, initid) = (id.with("q"), id.with("init"));
-    let r = egui::ComboBox::from_id_salt(id).width((ui.available_width() - 6.0).max(80.0)).selected_text(shown).show_ui(ui, |ui| {
+    let r = ui.horizontal(|ui| {
+    if let Some(bytes) = icon(&current) { option_image(ui, bytes); }
+    egui::ComboBox::from_id_salt(id).width((ui.available_width() - 6.0).max(80.0)).selected_text(shown).show_ui(ui, |ui| {
         let mut q: String = ui.data_mut(|d| d.get_temp(qid)).unwrap_or_default();
         let te = ui.add(TextEdit::singleline(&mut q).hint_text("Rechercher ou saisir…").desired_width(240.0));
         if !ui.data_mut(|d| d.get_temp::<bool>(initid)).unwrap_or(false) { te.request_focus(); ui.data_mut(|d| d.insert_temp(initid, true)); }
         let needle = q.trim().to_lowercase();
         let all = options();
         let matches: Vec<&String> = all.iter().filter(|o| needle.is_empty() || o.to_lowercase().contains(&needle)).collect();
+        let any_icon = all.iter().any(|o| icon(o).is_some());
         let enter = te.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let mut chosen: Option<String> = None;
         egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
             for o in matches.iter().take(80) {
                 ui.horizontal(|ui| {
-                    if let Some(bytes) = icon(o) { ui.add(egui::Image::from_bytes(format!("bytes://opt-{o}"), bytes).fit_to_exact_size(egui::vec2(28.0, 28.0))); }
+                    if let Some(bytes) = icon(o) { option_image(ui, bytes); } else if any_icon { ui.add_space(34.0); }
                     if ui.selectable_label(*o == &current, o.as_str()).clicked() { chosen = Some((*o).clone()); }
                 });
             }
@@ -115,6 +123,7 @@ pub fn suggest_cell(ui: &mut Ui, id: Id, val: &mut Option<String>, options: impl
         if !current.is_empty() && ui.small_button("Effacer").clicked() { *val = None; ui.close_menu(); }
         if let Some(c) = chosen { *val = Some(c); ui.close_menu(); }
         ui.data_mut(|d| d.insert_temp(qid, q));
-    });
+    })
+    }).inner;
     if r.inner.is_none() { ui.data_mut(|d| { d.remove::<String>(qid); d.remove::<bool>(initid); }); }
 }

@@ -17,14 +17,15 @@ pub enum Kind {
 pub struct Field { pub key: &'static str, pub label: &'static str, pub kind: Kind }
 pub struct Section { pub title: &'static str, pub fields: &'static [Field] }
 
+const GIRO_TYPES: &[&str] = &["Diodes", "Diodes blanches", "Diodes couleurs", "Diodes couleurs blanches", "Pastilles"];
 const OUI_NON: &[&str] = &["Oui", "Non"];
 
 pub const SECTIONS: &[Section] = &[
     Section { title: "Option d'usine", fields: &[
         Field { key: "agenouillement", label: "Agenouillement", kind: Kind::Single(OUI_NON) },
         Field { key: "ufr", label: "Emplacement UFR", kind: Kind::Single(OUI_NON) },
-        Field { key: "plateforme", label: "Plateforme rétractable", kind: Kind::Single(&["Non", "Manuelle"]) },
-        Field { key: "clim", label: "Climatisation", kind: Kind::Single(&["Non", "Ventilation renforcée"]) },
+        Field { key: "plateforme", label: "Plateforme rétractable", kind: Kind::Single(&["Non", "Manuelle", "Électrique"]) },
+        Field { key: "clim", label: "Climatisation", kind: Kind::Single(&["Non", "Climatisation", "Climatisation chauffeur", "Ventilation renforcée"]) },
         Field { key: "portes_type", label: "Portes", kind: Kind::Single(&["2 portes pneumatiques"]) },
         Field { key: "precablage", label: "Pré câblage self-service", kind: Kind::Single(OUI_NON) },
         Field { key: "vitre_anti", label: "Vitre anti-agression", kind: Kind::Single(OUI_NON) },
@@ -40,16 +41,19 @@ pub const SECTIONS: &[Section] = &[
         Field { key: "saeiv", label: "Équipements", kind: Kind::Multi(&["Bandeau lumineux", "Écran TFT", "Haut-parleurs", "Pupitre conducteur", "Téléphone radio"]) },
     ] },
     Section { title: "Girouettes", fields: &[
-        Field { key: "giro_avant", label: "Avant", kind: Kind::Text("ex. 3 CAMPUS M. GAUTIER") },
-        Field { key: "giro_lateral", label: "Latéral", kind: Kind::Text("ex. 3 CAMPUS M. GAUTIER") },
-        Field { key: "giro_arriere", label: "Arrière", kind: Kind::Text("Pas de girouette") },
+        Field { key: "giro_avant_type", label: "Avant : affichage", kind: Kind::Single(GIRO_TYPES) },
+        Field { key: "giro_avant", label: "Avant : texte", kind: Kind::Text("ex. 3 CAMPUS M. GAUTIER") },
+        Field { key: "giro_lateral_type", label: "Latéral : affichage", kind: Kind::Single(GIRO_TYPES) },
+        Field { key: "giro_lateral", label: "Latéral : texte", kind: Kind::Text("ex. 3 CAMPUS M. GAUTIER") },
+        Field { key: "giro_arriere_type", label: "Arrière : affichage", kind: Kind::Single(GIRO_TYPES) },
+        Field { key: "giro_arriere", label: "Arrière : texte", kind: Kind::Text("Pas de girouette") },
     ] },
     Section { title: "Billettiques", fields: &[
-        Field { key: "billettique", label: "Équipements", kind: Kind::Multi(&["Oblitérateur"]) },
+        Field { key: "billettique", label: "Équipements", kind: Kind::Multi(&["Oblitérateur", "Valideur magnétique", "Valideur à puce"]) },
     ] },
     Section { title: "Personnalisation", fields: &[
         Field { key: "siege", label: "Siège", kind: Kind::Single(&["Type 1", "Type 2", "Type 3", "Type 4"]) },
-        Field { key: "tissu", label: "Revêtement de siège", kind: Kind::Single(&["Tissu 1", "Tissu 2", "Tissu 3", "Tissu 4", "Tissu 5", "Tissu 6", "Tissu 7", "Tissu 8", "Tissu 9"]) },
+        Field { key: "tissu", label: "Revêtement de siège", kind: Kind::Single(&["Tissu 1", "Tissu 2", "Tissu 3", "Tissu 4", "Tissu 5", "Tissu 6", "Tissu 7", "Tissu 8", "Cuir"]) },
         Field { key: "tissu_couleur", label: "Couleur du tissu", kind: Kind::Linked { parent: "tissu" } },
         Field { key: "sol", label: "Revêtement du sol", kind: Kind::Single(&["PVC 1", "PVC 2", "Parquet"]) },
         Field { key: "sol_couleur", label: "Couleur du sol", kind: Kind::Linked { parent: "sol" } },
@@ -68,7 +72,7 @@ pub fn linked_values(parent_key: &str, parent_value: &str) -> &'static [&'static
         ("tissu", "Tissu 6") => &["Mauve", "Vert", "Gris", "Jaune"],
         ("tissu", "Tissu 7") => &["Rouge", "Vert", "Bleu", "Sable"],
         ("tissu", "Tissu 8") => &["Gris", "Bleu", "Jaune", "Vert"],
-        ("tissu", "Tissu 9") => &["Orange", "Rouge", "Marron", "Chocolat"],
+        ("tissu", "Cuir") => &["Orange", "Rouge", "Marron", "Chocolat"],
         ("sol", "PVC 1") => &["Bleu ciel", "Sable", "Gris", "Vert"],
         ("sol", "PVC 2") => &["Gris", "Bleu", "Vert", "Marron"],
         ("sol", "Parquet") => &["Taiga", "Sierra", "Toundra", "Savannah"],
@@ -76,9 +80,50 @@ pub fn linked_values(parent_key: &str, parent_value: &str) -> &'static [&'static
     }
 }
 
-/// Image du jeu associée à une option (PNG). Les images seront ajoutées ici quand elles seront fournies,
-/// par exemple : `("siege", "Type 1") => Some(include_bytes!("../assets/options/siege-1.png"))`.
-pub fn image(_field: &str, _value: &str) -> Option<&'static [u8]> { None }
+macro_rules! img { ($n:literal) => { Some(include_bytes!(concat!("../assets/options/", $n, ".png")).as_slice()) }; }
+
+/// Image du jeu (PNG réduit, intégré à l'exécutable) associée à une valeur d'option.
+pub fn image(field: &str, value: &str) -> Option<&'static [u8]> {
+    if let Some(giro) = field.strip_prefix("giro_").filter(|g| g.ends_with("_type")) { let _ = giro; return match value {
+        "Diodes" => img!("giro-diodes"), "Diodes blanches" => img!("giro-diodes-blanches"), "Diodes couleurs" => img!("giro-diodes-couleurs"),
+        "Diodes couleurs blanches" => img!("giro-diodes-couleurs-blanches"), "Pastilles" => img!("giro-pastille"), _ => None }; }
+    match (field, value) {
+        ("agenouillement", "Oui") => img!("agenouillement"),
+        ("ufr", "Oui") => img!("ufr"),
+        ("plateforme", "Manuelle" | "Électrique") => img!("plateforme"),
+        ("clim", "Climatisation") => img!("clim"),
+        ("clim", "Climatisation chauffeur") => img!("clim-chauffeur"),
+        ("clim", "Ventilation renforcée") => img!("clim-ventilation"),
+        ("atelier", "Balise priorité de feu") => img!("atelier-balise"),
+        ("atelier", "Boutons self-service") => img!("atelier-selfservice"),
+        ("atelier", "Boutons arrêts demandés supplémentaires") => img!("atelier-stop"),
+        ("atelier", "Caméra de vidéo-protection") => img!("atelier-camera"),
+        ("atelier", "Panneau de pub arrière") => img!("atelier-pubar"),
+        ("atelier", "Panneau de pub avant") => img!("atelier-pubav"),
+        ("atelier", "Panneau de pub latéral") => img!("atelier-publat"),
+        ("atelier", "Éthylotest anti-démarrage") => img!("atelier-ethylo"),
+        ("atelier", "Radio FM") => img!("atelier-radio"),
+        ("atelier", "Wifi") => img!("atelier-wifi"),
+        ("atelier", "Ports USB") => img!("atelier-usb"),
+        ("saeiv", "Bandeau lumineux") => img!("saeiv-bandeau"),
+        ("saeiv", "Écran TFT") => img!("saeiv-ecran"),
+        ("saeiv", "Haut-parleurs") => img!("saeiv-hp"),
+        ("saeiv", "Pupitre conducteur") => img!("saeiv-pupitre"),
+        ("saeiv", "Téléphone radio") => img!("saeiv-phonie"),
+        ("billettique", "Oblitérateur") => img!("billet-obliterateur"),
+        ("billettique", "Valideur magnétique") => img!("billet-valideurmagnetique"),
+        ("billettique", "Valideur à puce") => img!("billet-valideurpuce"),
+        ("siege", "Type 1") => img!("siege-1"), ("siege", "Type 2") => img!("siege-2"), ("siege", "Type 3") => img!("siege-3"), ("siege", "Type 4") => img!("siege-4"),
+        ("tissu", "Tissu 1") => img!("tissu-1"), ("tissu", "Tissu 2") => img!("tissu-2"), ("tissu", "Tissu 3") => img!("tissu-3"),
+        ("tissu", "Tissu 4") => img!("tissu-4"), ("tissu", "Tissu 5") => img!("tissu-5"), ("tissu", "Tissu 6") => img!("tissu-6"),
+        ("tissu", "Tissu 7") => img!("tissu-7"), ("tissu", "Tissu 8") => img!("tissu-8"), ("tissu", "Cuir") => img!("tissu-9"),
+        ("sol", "PVC 1") => img!("sol-pvc1"), ("sol", "PVC 2") => img!("sol-pvc2"), ("sol", "Parquet") => img!("sol-parquet"),
+        ("barres", "Inox") => img!("barres-1"), ("barres", "Jaune") => img!("barres-2"), ("barres", "Blanc") => img!("barres-3"),
+        ("barres", "Vert") => img!("barres-4"), ("barres", "Bleu") => img!("barres-5"), ("barres", "Rouge") => img!("barres-6"),
+        ("barres", "Lilas") => img!("barres-7"), ("barres", "Gris") => img!("barres-8"), ("barres", "Noir") => img!("barres-9"), ("barres", "Orange") => img!("barres-10"),
+        _ => None,
+    }
+}
 
 pub type Options = BTreeMap<String, String>;
 

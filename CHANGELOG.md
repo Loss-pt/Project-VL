@@ -2,8 +2,10 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
-## À venir (non publié, en attente des images du jeu)
-- Transport Manager : bouton « Options… » sur chaque véhicule, avec toutes les options du jeu : Option d'usine, Option d'atelier, Option SAEIV, Girouettes, Billettiques et Personnalisation (siège, tissu et sa couleur, sol et sa couleur, barres de maintien). Sélection avec recherche comme pour les marques ; emplacements prêts pour les images du jeu.
+## 0.9.0 - 2 décembre 2026
+- Transport Manager : bouton « Options… » sur chaque véhicule avec toutes les options du jeu et leurs images : Option d'usine (agenouillement, UFR, plateforme manuelle ou électrique, climatisation, ventilation renforcée…), Option d'atelier, Option SAEIV, Girouettes (type d'affichage et texte pour l'avant, le côté et l'arrière), Billettiques (oblitérateur, valideurs magnétique et à puce) et Personnalisation (sièges, tissus 1 à 8 et cuir avec leurs couleurs, sols PVC 1, PVC 2 et parquet, barres de maintien).
+- Chaque choix s'affiche avec l'image du jeu et son nom, avec recherche comme pour les marques.
+- Les options sont enregistrées avec le véhicule et reprises dans l'export Excel et la fiche PDF.
 
 ## 0.8.0 - 2 décembre 2026
 - Transport Manager : nouvelle colonne « Date limite CT » (contrôle technique) dans le tableau des véhicules.
