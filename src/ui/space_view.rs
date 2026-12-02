@@ -48,6 +48,7 @@ pub struct SpaceView {
     last_save: Instant,
     import: Option<ImportResult>,
     search: String,
+    tab_at: Instant,
 }
 
 const PERSONAL_CATS: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
@@ -59,7 +60,7 @@ impl SpaceView {
     pub fn open(store: &SpaceStore, space: Space) -> Result<Self, String> {
         let conn = store.open(space)?;
         let data = db::load_all(&conn)?;
-        Ok(Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new() })
+        Ok(Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new(), tab_at: Instant::now() })
     }
 
     pub fn data(&self) -> &SpaceData { &self.data }
@@ -112,20 +113,26 @@ impl SpaceView {
                 if ui.add(egui::Button::new(text).fill(if selected { theme::PRIMARY } else { pal.surface_alt })).clicked() { self.tab = *t; }
             }
         });
-        if self.tab != previous { self.save(); self.search.clear(); }
+        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); }
         ui.separator();
 
-        match self.tab {
-            Tab::Owners => self.owners_tab(ui),
-            Tab::Vehicles => self.vehicles_tab(ui),
-            Tab::Documents => self.documents_tab(ui),
-            Tab::Plans => self.plans_tab(ui),
-            Tab::Interventions => self.interventions_tab(ui),
-            Tab::Fuel => self.fuel_tab(ui),
-            Tab::Breakdowns => self.breakdowns_tab(ui),
-            Tab::Alerts => self.alerts_tab(ui, settings, &pal),
-            Tab::Dashboard => self.dashboard_tab(ui, settings, &pal),
-        }
+        let k = super::ease(self.tab_at.elapsed().as_secs_f32() / 0.4);
+        if k < 1.0 { ctx.request_repaint(); }
+        ui.data_mut(|d| d.insert_temp(Id::new("anim-k"), k));
+        ui.scope(|ui| {
+            ui.set_opacity(0.25 + 0.75 * k);
+            match self.tab {
+                Tab::Owners => self.owners_tab(ui),
+                Tab::Vehicles => self.vehicles_tab(ui),
+                Tab::Documents => self.documents_tab(ui),
+                Tab::Plans => self.plans_tab(ui),
+                Tab::Interventions => self.interventions_tab(ui),
+                Tab::Fuel => self.fuel_tab(ui),
+                Tab::Breakdowns => self.breakdowns_tab(ui),
+                Tab::Alerts => self.alerts_tab(ui, settings, &pal),
+                Tab::Dashboard => self.dashboard_tab(ui, settings, &pal),
+            }
+        });
 
         self.import_window(ctx);
         event
@@ -478,11 +485,12 @@ fn tile(ui: &mut Ui, pal: &Palette, label: &str, value: String, warn: bool) {
 fn bars(ui: &mut Ui, data: Vec<(String, f64)>, fmt: impl Fn(f64) -> String) {
     if data.is_empty() { ui.label("Aucune donnée."); return; }
     let max = data.iter().map(|d| d.1).fold(0.0001, f64::max);
+    let k = ui.data(|d| d.get_temp::<f32>(Id::new("anim-k"))).unwrap_or(1.0);
     for (label, v) in data {
         let v = if v == 0.0 { 0.0 } else { v }; // évite « -0 »
         ui.horizontal(|ui| {
             ui.allocate_ui_with_layout(egui::vec2(170.0, 20.0), Layout::left_to_right(Align::Center), |ui| ui.label(label));
-            ui.add(egui::ProgressBar::new((v / max) as f32).desired_width(420.0).fill(theme::SECONDARY).text(fmt(v)));
+            ui.add(egui::ProgressBar::new((v / max) as f32 * k).desired_width(420.0).fill(theme::SECONDARY).text(fmt(v)));
         });
     }
 }

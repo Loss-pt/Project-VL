@@ -2,6 +2,10 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.7.0 - 2 décembre 2026
+- Écran de chargement au démarrage : logo, indicateur qui tourne, texte « Chargement… » avec les étapes (données, sauvegarde de sécurité, rappels, échéances) et barre de progression, puis l'accueil apparaît en fondu.
+- Animations : fondu à chaque changement d'écran et d'onglet, cartes de l'accueil qui s'illuminent au survol, barres du tableau de bord qui se remplissent progressivement.
+
 ## 0.6.0 - 2 décembre 2026
 - Recherche instantanée dans tous les tableaux (véhicules, documents, entretien, interventions, carburant, pannes, propriétaires).
 - Suppression d'une ligne : confirmation demandée (la suppression d'un véhicule supprime aussi ses documents, interventions, pleins et pannes).

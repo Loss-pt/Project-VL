@@ -49,10 +49,18 @@ pub struct ParcoraApp {
     update_found: Option<ReleaseInfo>,
     download_progress: Option<f64>,
     busy_update: bool,
+    boot_start: Instant,
+    boot_stage: u8,
+    shown_at: Instant,
 }
 
 #[derive(Default, Clone)]
 struct SettingsForm { warn_days: i64, warn_km: i64, backup_folder: String, auto_backup: bool, start_with_windows: bool, check_updates: bool, auto_install: bool, reminders: bool, reminder_hour: u32 }
+
+pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 { let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8; Color32::from_rgb(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b())) }
+
+/// Courbe d'accélération douce (0..1).
+pub fn ease(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) }
 
 impl ParcoraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -63,16 +71,53 @@ impl ParcoraApp {
         theme::load_system_font(&cc.egui_ctx);
         theme::apply(&cc.egui_ctx, settings.is_dark());
 
-        if settings.auto_backup { let _ = backup::auto_backup(&store, &settings.backup_dir(&folder), chrono::Local::now().naive_local(), 10); }
-        system::refresh_autostart_path();
-        system::refresh_reminders(settings.reminders_enabled, settings.reminder_hour);
-
         let (tx, rx) = channel();
-        let mut app = Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], notice: None, modal: None, settings_open: false,
-            form: SettingsForm::default(), tx, rx, update_status: String::new(), update_found: None, download_progress: None, busy_update: false };
-        app.refresh_home();
-        if app.settings.check_updates_at_startup && system::is_installed_exe() { app.spawn_check(cc.egui_ctx.clone(), false); }
+        let app = Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], notice: None, modal: None, settings_open: false,
+            form: SettingsForm::default(), tx, rx, update_status: String::new(), update_found: None, download_progress: None, busy_update: false, boot_start: Instant::now(), boot_stage: 0, shown_at: Instant::now() };
         app
+    }
+
+    /// Démarrage en étapes (une par image) pour que l'écran de chargement s'anime pendant le travail.
+    fn boot_step(&mut self, ctx: &egui::Context) {
+        match self.boot_stage {
+            1 => {
+                let folder = self.data_folder();
+                if self.settings.auto_backup { let _ = backup::auto_backup(&self.store, &self.settings.backup_dir(&folder), chrono::Local::now().naive_local(), 10); }
+            }
+            2 => { system::refresh_autostart_path(); system::refresh_reminders(self.settings.reminders_enabled, self.settings.reminder_hour); }
+            3 => self.refresh_home(),
+            4 => { if self.settings.check_updates_at_startup && system::is_installed_exe() { self.spawn_check(ctx.clone(), false); } }
+            _ => {}
+        }
+        self.boot_stage += 1;
+    }
+
+    fn boot_label(&self) -> &'static str {
+        match self.boot_stage { 0 | 1 => "Chargement…", 2 => "Sauvegarde de sécurité…", 3 => "Préparation des rappels…", 4 => "Analyse des échéances…", _ => "Prêt" }
+    }
+
+    fn splash(&self, ctx: &egui::Context) {
+        let pal = theme::palette(self.settings.is_dark());
+        let appear = ease(self.boot_start.elapsed().as_secs_f32() / 0.5);
+        let progress = ctx.animate_value_with_time(egui::Id::new("boot-progress"), (self.boot_stage as f32 / 6.0).min(1.0), 0.35);
+        egui::CentralPanel::default().frame(egui::Frame::none().fill(pal.bg)).show(ctx, |ui| {
+            ui.set_opacity(appear);
+            ui.vertical_centered(|ui| {
+                ui.add_space((ui.available_height() / 2.0 - 130.0).max(20.0) + (1.0 - appear) * 14.0);
+                ui.add(egui::Image::from_bytes("bytes://parcora-logo.png", include_bytes!("../../assets/parcora.png").as_slice()).fit_to_exact_size(egui::vec2(96.0, 96.0)));
+                ui.add_space(10.0);
+                ui.label(RichText::new("Parcora").size(34.0).strong().color(theme::SECONDARY));
+                ui.label(RichText::new("Gestion de parc de véhicules").color(pal.muted));
+                ui.add_space(22.0);
+                ui.add(egui::Spinner::new().size(34.0).color(theme::PRIMARY));
+                ui.add_space(10.0);
+                ui.label(RichText::new(self.boot_label()).color(pal.text));
+                ui.add_space(8.0);
+                ui.add(egui::ProgressBar::new(progress).desired_width(260.0).desired_height(6.0).fill(theme::PRIMARY));
+                ui.add_space(18.0);
+                ui.label(RichText::new(format!("Version {}", crate::VERSION)).small().color(pal.muted));
+            });
+        });
     }
 
     fn data_folder(&self) -> PathBuf { self.store.folder.clone() }
@@ -187,7 +232,10 @@ impl ParcoraApp {
             ui.add_space(12.0);
             ui.columns(3, |cols| {
                 for (i, card) in self.home_cards.iter().enumerate() {
-                    cols[i].with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| egui::Frame::group(ui.style()).show(ui, |ui| {
+                    let hover_id = egui::Id::new(("card-hover", i));
+                    let hot = cols[i].ctx().animate_bool_with_time(hover_id, cols[i].ctx().data(|d| d.get_temp::<bool>(hover_id)).unwrap_or(false), 0.18);
+                    let frame = egui::Frame::group(cols[i].style()).stroke(egui::Stroke::new(1.0 + hot, lerp_color(pal.border, theme::SECONDARY, hot))).fill(lerp_color(pal.bg, pal.surface, hot));
+                    let resp = cols[i].with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| frame.show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.set_min_height(170.0);
                         ui.label(RichText::new(card.space.label()).size(20.0).strong().color(theme::SECONDARY));
@@ -203,6 +251,8 @@ impl ParcoraApp {
                         ui.add_space(8.0);
                         if ui.add(egui::Button::new(RichText::new("Ouvrir").color(Color32::WHITE)).fill(theme::PRIMARY)).clicked() { open = Some(card.space); }
                     }));
+                    let over = resp.response.rect.contains(cols[i].input(|i| i.pointer.hover_pos()).unwrap_or_default());
+                    cols[i].ctx().data_mut(|d| d.insert_temp(hover_id, over));
                 }
             });
             ui.add_space(20.0);
@@ -331,6 +381,14 @@ impl ParcoraApp {
 impl eframe::App for ParcoraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_messages(ctx);
+        // écran de chargement : au moins 1,6 s, le temps de faire les étapes de démarrage
+        if self.boot_stage < 6 || self.boot_start.elapsed() < Duration::from_millis(1600) {
+            if self.boot_stage < 6 && self.boot_start.elapsed() > Duration::from_millis(120 * (self.boot_stage as u64 + 1)) { self.boot_step(ctx); }
+            self.splash(ctx);
+            ctx.request_repaint();
+            if self.boot_stage >= 6 && self.boot_start.elapsed() >= Duration::from_millis(1600) { self.shown_at = Instant::now(); }
+            return;
+        }
         self.header(ctx);
 
         if let Some((_, t)) = &self.notice { if t.elapsed() > Duration::from_secs(8) { self.notice = None; } else { ctx.request_repaint_after(Duration::from_secs(1)); } }
@@ -339,7 +397,11 @@ impl eframe::App for ParcoraApp {
         }
 
         let mut next: Option<Screen> = None;
+        let fade = ease(self.shown_at.elapsed().as_secs_f32() / 0.35);
+        if fade < 1.0 { ctx.request_repaint(); }
         egui::CentralPanel::default().show(ctx, |ui| {
+            ui.set_opacity(fade);
+            if fade < 1.0 { ui.add_space((1.0 - fade) * 14.0); }
             match &mut self.screen {
                 Screen::Home => { if let Some(space) = self.home(ui) {
                     match SpaceView::open(&self.store, space) { Ok(v) => next = Some(Screen::Space(Box::new(v))), Err(e) => self.notice = Some((format!("Impossible d'ouvrir l'espace : {e}"), Instant::now())) }
@@ -347,7 +409,7 @@ impl eframe::App for ParcoraApp {
                 Screen::Space(view) => { if let SpaceEvent::Back = view.show(ctx, ui, &self.settings) { next = Some(Screen::Home); } }
             }
         });
-        if let Some(n) = next { let home = matches!(n, Screen::Home); self.screen = n; if home { self.refresh_home(); } }
+        if let Some(n) = next { let home = matches!(n, Screen::Home); self.screen = n; self.shown_at = Instant::now(); if home { self.refresh_home(); } }
 
         self.settings_window(ctx);
         self.modal_window(ctx);
