@@ -47,6 +47,7 @@ pub struct SpaceView {
     status_is_error: bool,
     last_save: Instant,
     import: Option<ImportResult>,
+    search: String,
 }
 
 const PERSONAL_CATS: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
@@ -58,7 +59,7 @@ impl SpaceView {
     pub fn open(store: &SpaceStore, space: Space) -> Result<Self, String> {
         let conn = store.open(space)?;
         let data = db::load_all(&conn)?;
-        Ok(Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None })
+        Ok(Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new() })
     }
 
     pub fn data(&self) -> &SpaceData { &self.data }
@@ -81,7 +82,7 @@ impl SpaceView {
         ctx.request_repaint_after(Duration::from_secs(5));
 
         ui.horizontal(|ui| {
-            if ui.button("« Accueil").clicked() { self.save(); event = SpaceEvent::Back; }
+            if ui.button("« Accueil").clicked() && self.save() { event = SpaceEvent::Back; }
             ui.label(RichText::new(self.space.label()).size(22.0).strong());
             if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).on_hover_text("Ctrl+S").clicked() { self.save(); }
             if ui.button("Importer (CSV / Excel)…").clicked() { self.pick_import(); }
@@ -111,7 +112,7 @@ impl SpaceView {
                 if ui.add(egui::Button::new(text).fill(if selected { theme::PRIMARY } else { pal.surface_alt })).clicked() { self.tab = *t; }
             }
         });
-        if self.tab != previous { self.save(); }
+        if self.tab != previous { self.save(); self.search.clear(); }
         ui.separator();
 
         match self.tab {
@@ -179,8 +180,8 @@ impl SpaceView {
         let Some(r) = &self.import else { return };
         let (n, errors) = (r.vehicles.len(), r.errors.clone());
         let mut decision: Option<bool> = None;
-        egui::Window::new("Import CSV").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-            ui.label(format!("{n} véhicule(s) prêt(s) à être importés."));
+        egui::Window::new("Importer des véhicules").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            ui.label(format!("{n} véhicule(s) prêt(s) à être importés (les n° de parc déjà présents seront ignorés)."));
             if !errors.is_empty() {
                 ui.add_space(6.0);
                 ui.label(format!("{} avertissement(s) :", errors.len()));
@@ -195,9 +196,12 @@ impl SpaceView {
         if let Some(go) = decision {
             let r = self.import.take().unwrap();
             if go {
-                let k = r.vehicles.len();
-                for v in r.vehicles { self.data.vehicles.push(v); }
-                if self.save() { self.status = format!("{k} véhicule(s) importé(s)."); }
+                let known: std::collections::HashSet<String> = self.data.vehicles.iter().filter_map(|v| v.fleet_number.as_deref().map(|n| n.trim().to_lowercase())).filter(|n| !n.is_empty()).collect();
+                let (mut k, mut skipped) = (0, 0);
+                for v in r.vehicles {
+                    if v.fleet_number.as_deref().map_or(false, |n| known.contains(&n.trim().to_lowercase())) { skipped += 1; } else { self.data.vehicles.push(v); k += 1; }
+                }
+                if self.save() { self.status = if skipped > 0 { format!("{k} véhicule(s) importé(s), {skipped} ignoré(s) car le n° de parc existe déjà.") } else { format!("{k} véhicule(s) importé(s).") }; }
             }
         }
     }
@@ -208,17 +212,19 @@ impl SpaceView {
 
     fn owners_tab(&mut self, ui: &mut Ui) {
         editable_table(ui, "owners", &[("Nom", 240.0), ("Contact", 300.0)], &mut self.data.owners, "Ajouter un propriétaire", Owner::default,
+            &mut self.search, |o, q| contains(&o.name, q) || contains_opt(&o.contact, q),
             |ui, _id, c, o| match c { 0 => text_cell(ui, &mut o.name), _ => opt_text_cell(ui, &mut o.contact) });
     }
 
     fn vehicles_tab(&mut self, ui: &mut Ui) {
         let space = self.space;
         let owners = self.owner_choices();
+        let veh_filter = |v: &Vehicle, q: &str| contains(&v.display(), q) || contains_opt(&v.fleet_number, q) || contains_opt(&v.plate, q) || contains_opt(&v.notes, q) || contains_opt(&v.brand, q) || contains_opt(&v.model, q);
         let new_vehicle = move || Vehicle { category: default_category(space), ..Vehicle::default() };
         match space {
             Space::Game => editable_table(ui, "veh-game",
                 &[("N° de parc", 90.0), ("Marque", 160.0), ("Modèle", 190.0), ("Places", 70.0), ("Portes", 70.0), ("Carburant", 110.0), ("Observation", 320.0)],
-                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle,
+                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
                     0 => opt_text_cell(ui, &mut v.fleet_number),
                     1 => { let cat = v.category; suggest_cell(ui, id, &mut v.brand, || catalog::brands(cat)) }
@@ -230,7 +236,7 @@ impl SpaceView {
                 }),
             Space::Personal => editable_table(ui, "veh-perso",
                 &[("Propriétaire", 150.0), ("Nom", 140.0), ("Marque", 110.0), ("Modèle", 120.0), ("Catégorie", 110.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Statut", 120.0), ("Notes", 220.0)],
-                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle,
+                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
                     0 => owner_combo(ui, id, &mut v.owner_id, &owners),
                     1 => text_cell(ui, &mut v.name),
@@ -247,7 +253,7 @@ impl SpaceView {
                 }),
             Space::Fleet => editable_table(ui, "veh-fleet",
                 &[("N° parc", 80.0), ("Catégorie", 150.0), ("Marque", 160.0), ("Modèle", 190.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Assises", 70.0), ("Debout", 70.0), ("Norme Euro", 90.0), ("Statut", 120.0)],
-                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle,
+                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
                     0 => opt_text_cell(ui, &mut v.fleet_number),
                     1 => enum_combo(ui, id, &mut v.category, FLEET_CATS, |x| x.label()),
@@ -268,10 +274,13 @@ impl SpaceView {
 
     fn documents_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
+        let vs2 = vs.clone();
+        let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
         let (folder, space) = (self.data_folder.clone(), self.space);
         let mut msg: Option<(String, bool)> = None;
         editable_table(ui, "docs", &[("Véhicule", 230.0), ("Type", 170.0), ("Libellé", 180.0), ("Échéance", 110.0), ("Pièce jointe", 330.0)],
-            &mut self.data.documents, "Ajouter un document", VehicleDocument::default,
+            &mut self.data.documents, "Ajouter un document", { let first = first_vehicle; move || VehicleDocument { vehicle_id: first, ..VehicleDocument::default() } },
+            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
             |ui, id, c, d| match c {
                 0 => vehicle_combo(ui, id, &mut d.vehicle_id, &vs),
                 1 => enum_combo(ui, id, &mut d.doc_type, DocumentType::ALL, |x| x.label()),
@@ -300,8 +309,11 @@ impl SpaceView {
 
     fn plans_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
+        let vs2 = vs.clone();
+        let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
         editable_table(ui, "plans", &[("Véhicule", 230.0), ("Tâche", 200.0), ("Tous les (km)", 110.0), ("Tous les (jours)", 120.0), ("Dernière fois (date)", 140.0), ("Dernière fois (km)", 130.0)],
-            &mut self.data.plans, "Ajouter une tâche d'entretien", MaintenancePlan::default,
+            &mut self.data.plans, "Ajouter une tâche d'entretien", { let first = first_vehicle; move || MaintenancePlan { vehicle_id: first, ..MaintenancePlan::default() } },
+            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
             |ui, id, c, p| match c {
                 0 => vehicle_combo(ui, id, &mut p.vehicle_id, &vs),
                 1 => text_cell(ui, &mut p.task),
@@ -314,8 +326,11 @@ impl SpaceView {
 
     fn interventions_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
+        let vs2 = vs.clone();
+        let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
         editable_table(ui, "inter", &[("Véhicule", 230.0), ("Date", 110.0), ("Type", 110.0), ("Description", 240.0), ("Atelier", 140.0), ("Coût (€)", 90.0), ("Km", 90.0), ("Immobilisation (j)", 130.0)],
-            &mut self.data.interventions, "Ajouter une intervention", Intervention::default,
+            &mut self.data.interventions, "Ajouter une intervention", { let first = first_vehicle; move || Intervention { vehicle_id: first, ..Intervention::default() } },
+            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
             |ui, id, c, i| match c {
                 0 => vehicle_combo(ui, id, &mut i.vehicle_id, &vs),
                 1 => date_cell(ui, id, &mut i.date),
@@ -330,8 +345,11 @@ impl SpaceView {
 
     fn fuel_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
+        let vs2 = vs.clone();
+        let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
         editable_table(ui, "fuel", &[("Véhicule", 230.0), ("Date", 110.0), ("Quantité (L / kWh / kg)", 160.0), ("Montant (€)", 100.0), ("Km", 90.0), ("Plein complet", 110.0)],
-            &mut self.data.fuel, "Ajouter un plein", FuelEntry::default,
+            &mut self.data.fuel, "Ajouter un plein", { let first = first_vehicle; move || FuelEntry { vehicle_id: first, ..FuelEntry::default() } },
+            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
             |ui, id, c, f| match c {
                 0 => vehicle_combo(ui, id, &mut f.vehicle_id, &vs),
                 1 => date_cell(ui, id, &mut f.date),
@@ -344,8 +362,11 @@ impl SpaceView {
 
     fn breakdowns_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
+        let vs2 = vs.clone();
+        let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
         editable_table(ui, "breakdowns", &[("Véhicule", 230.0), ("Date", 110.0), ("Description", 320.0), ("Statut", 120.0), ("Résolue le", 110.0)],
-            &mut self.data.breakdowns, "Déclarer une panne", Breakdown::default,
+            &mut self.data.breakdowns, "Déclarer une panne", { let first = first_vehicle; move || Breakdown { vehicle_id: first, ..Breakdown::default() } },
+            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
             |ui, id, c, b| match c {
                 0 => vehicle_combo(ui, id, &mut b.vehicle_id, &vs),
                 1 => date_cell(ui, id, &mut b.date),
@@ -377,9 +398,9 @@ impl SpaceView {
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 tile(ui, pal, "Véhicules", vs.len().to_string(), false);
-                tile(ui, pal, "En service", vs.iter().filter(|v| v.status == VehicleStatus::InService).count().to_string(), false);
+                if self.space != Space::Game { tile(ui, pal, "En service", vs.iter().filter(|v| v.status == VehicleStatus::InService).count().to_string(), false); }
                 if self.space == Space::Game {
-                    tile(ui, pal, "Valeur du parc", money(vs.iter().map(|v| v.purchase_price.unwrap_or(0.0)).sum()), false);
+                    tile(ui, pal, "Places totales", vs.iter().map(|v| v.seats_sitting.unwrap_or(0)).sum::<i64>().to_string(), false);
                 } else {
                     let n_alerts = alerts::compute(&self.data, today(), settings.warn_days, settings.warn_km).len();
                     let total: f64 = vs.iter().map(|v| { let c = costs::for_vehicle(&self.data, v.id, None, None); c.fuel + c.maintenance }).sum();
@@ -388,21 +409,19 @@ impl SpaceView {
                     tile(ui, pal, "Coûts cumulés", money(total), false);
                 }
             });
+            if self.space == Space::Game {
+                heading(ui, "Répartition par carburant");
+                bars(ui, count_by(vs.iter().map(|v| v.energy.label())), |x| format!("{x:.0}"));
+                heading(ui, "Répartition par marque");
+                bars(ui, count_by(vs.iter().map(|v| v.brand.as_deref().filter(|b| !b.trim().is_empty()).unwrap_or("Non renseignée"))), |x| format!("{x:.0}"));
+                heading(ui, "Répartition par modèle");
+                bars(ui, count_by(vs.iter().map(|v| v.model.as_deref().filter(|b| !b.trim().is_empty()).unwrap_or("Non renseigné"))), |x| format!("{x:.0}"));
+                return;
+            }
             heading(ui, "Répartition par catégorie");
             bars(ui, count_by(vs.iter().map(|v| v.category.label())), |x| format!("{x:.0}"));
             heading(ui, "Répartition par statut");
             bars(ui, count_by(vs.iter().map(|v| v.status.label())), |x| format!("{x:.0}"));
-
-            if self.space == Space::Game {
-                heading(ui, "Usure moyenne par catégorie (%)");
-                let mut m: Vec<(String, (f64, u32))> = Vec::new();
-                for v in vs.iter().filter(|v| v.wear.is_some()) {
-                    let k = v.category.label().to_string();
-                    match m.iter_mut().find(|(n, _)| *n == k) { Some((_, e)) => { e.0 += v.wear.unwrap() as f64; e.1 += 1; } None => m.push((k, (v.wear.unwrap() as f64, 1))) }
-                }
-                bars(ui, m.into_iter().map(|(k, (s, n))| (k, s / n as f64)).collect(), |x| format!("{x:.0} %"));
-                return;
-            }
 
             heading(ui, "Coûts mensuels (6 derniers mois)");
             let t = today();
@@ -468,12 +487,23 @@ fn bars(ui: &mut Ui, data: Vec<(String, f64)>, fmt: impl Fn(f64) -> String) {
     }
 }
 
-/// Tableau éditable : bouton d'ajout, suppression par ligne, colonnes redimensionnables.
-fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec<T>, add_label: &str, new_row: impl Fn() -> T, mut cell: impl FnMut(&mut Ui, Id, usize, &mut T)) {
+fn contains(hay: &str, q: &str) -> bool { hay.to_lowercase().contains(q) }
+fn contains_opt(hay: &Option<String>, q: &str) -> bool { hay.as_deref().map_or(false, |h| contains(h, q)) }
+fn veh_match(vs: &[(i64, String)], id: i64, q: &str) -> bool { vs.iter().any(|(i, n)| *i == id && contains(n, q)) }
+
+/// Tableau éditable : recherche, bouton d'ajout, suppression confirmée, colonnes redimensionnables.
+#[allow(clippy::too_many_arguments)]
+fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec<T>, add_label: &str, new_row: impl Fn() -> T,
+    search: &mut String, matches: impl Fn(&T, &str) -> bool, mut cell: impl FnMut(&mut Ui, Id, usize, &mut T)) {
+    let pending_id = Id::new((id, "pending-delete"));
     ui.horizontal(|ui| {
-        if ui.button(format!("+ {add_label}")).clicked() { rows.insert(0, new_row()); }
-        ui.label(format!("{} ligne(s)", rows.len()));
+        if ui.button(format!("+ {add_label}")).clicked() { rows.insert(0, new_row()); search.clear(); }
+        ui.add(egui::TextEdit::singleline(search).hint_text("Rechercher…").desired_width(220.0));
+        if !search.is_empty() && ui.small_button("×").on_hover_text("Effacer la recherche").clicked() { search.clear(); }
     });
+    let q = search.trim().to_lowercase();
+    let visible: Vec<usize> = (0..rows.len()).filter(|&i| q.is_empty() || matches(&rows[i], &q)).collect();
+    ui.label(if q.is_empty() { format!("{} ligne(s)", rows.len()) } else { format!("{} ligne(s) sur {}", visible.len(), rows.len()) });
     ui.add_space(2.0);
     let mut delete: Option<usize> = None;
     egui::ScrollArea::horizontal().auto_shrink([false; 2]).show(ui, |ui| {
@@ -481,13 +511,28 @@ fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec
         for (_, w) in cols { tb = tb.column(Column::initial(*w).at_least(40.0).clip(true)); }
         tb.header(26.0, |mut h| { h.col(|_| {}); for (t, _) in cols { h.col(|ui| { ui.strong(*t); }); } })
             .body(|body| {
-                let n = rows.len();
-                body.rows(30.0, n, |mut row| {
-                    let i = row.index();
+                body.rows(30.0, visible.len(), |mut row| {
+                    let i = visible[row.index()];
                     row.col(|ui| { if ui.small_button("×").on_hover_text("Supprimer la ligne").clicked() { delete = Some(i); } });
                     for c in 0..cols.len() { row.col(|ui| { cell(ui, Id::new((id, i, c)), c, &mut rows[i]); }); }
                 });
             });
     });
-    if let Some(i) = delete { rows.remove(i); }
+    if visible.is_empty() && !rows.is_empty() { ui.label("Aucun résultat pour cette recherche."); }
+    if let Some(i) = delete { ui.data_mut(|d| d.insert_temp(pending_id, i)); }
+    if let Some(i) = ui.data_mut(|d| d.get_temp::<usize>(pending_id)) {
+        let mut decision: Option<bool> = None;
+        egui::Window::new("Supprimer la ligne ?").id(pending_id).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ui.ctx(), |ui| {
+            ui.label("Cette suppression sera définitive à l'enregistrement. Pour un véhicule, ses documents, interventions, pleins et pannes sont supprimés aussi.");
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if ui.add(egui::Button::new(RichText::new("Supprimer").color(Color32::WHITE)).fill(Color32::from_rgb(0xC0, 0x39, 0x2B))).clicked() { decision = Some(true); }
+                if ui.button("Annuler").clicked() { decision = Some(false); }
+            });
+        });
+        if let Some(go) = decision {
+            ui.data_mut(|d| d.remove::<usize>(pending_id));
+            if go && i < rows.len() { rows.remove(i); }
+        }
+    }
 }

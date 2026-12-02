@@ -2,6 +2,16 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.6.0 - 2 décembre 2026
+- Recherche instantanée dans tous les tableaux (véhicules, documents, entretien, interventions, carburant, pannes, propriétaires).
+- Suppression d'une ligne : confirmation demandée (la suppression d'un véhicule supprime aussi ses documents, interventions, pleins et pannes).
+- Nouvelles lignes : le premier véhicule est présélectionné.
+- Correction : « Accueil » ne quitte plus l'espace si l'enregistrement échoue (vous ne perdez plus vos saisies, l'erreur s'affiche).
+- Correction : l'échec d'un réglage Windows (démarrage, rappels) n'empêche plus d'enregistrer les autres paramètres.
+- Restauration : vos données actuelles sont sauvegardées automatiquement avant d'être remplacées.
+- Import : les n° de parc déjà présents sont ignorés (plus de doublons en important deux fois le même fichier).
+- Transport Manager : tableau de bord adapté (places totales, répartition par carburant, marque et modèle), exports Excel/PDF alignés sur les nouvelles colonnes.
+
 ## 0.5.0 - 2 décembre 2026
 - Transport Manager : le tableau des véhicules reprend exactement vos colonnes : N° de parc, Marque, Modèle, Places, Portes, Carburant, Observation (le contrôle technique n'y figure plus).
 - Import Excel/CSV adapté à votre fichier « TM Fil blue » : colonnes reconnues automatiquement, « DL CT » ignoré, « Colonne 1 » lue comme Observation, « Gaz » reconnu comme GNV, lignes vides ignorées.

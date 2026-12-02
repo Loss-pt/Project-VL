@@ -262,16 +262,20 @@ impl ParcoraApp {
         if install { if let Some(r) = self.update_found.clone() { self.modal = Some(Modal::UpdateAvailable(r)); } }
         if save {
             let f = self.form.clone();
-            let autostart_ok = f.start_with_windows == system::is_autostart_enabled() || match system::set_autostart(f.start_with_windows) { Ok(()) => true, Err(e) => { self.notify(e); false } };
-            let reminders_ok = autostart_ok && (f.reminders == self.settings.reminders_enabled && f.reminder_hour == self.settings.reminder_hour
-                || match system::set_reminders(f.reminders, f.reminder_hour) { Ok(()) => true, Err(e) => { self.notify(e); false } });
-            if reminders_ok {
-                let s = &mut self.settings;
-                s.reminders_enabled = f.reminders; s.reminder_hour = f.reminder_hour;
-                s.warn_days = f.warn_days; s.warn_km = f.warn_km; s.auto_backup = f.auto_backup; s.backup_folder = Some(f.backup_folder.trim().to_string());
-                s.start_with_windows = f.start_with_windows; s.check_updates_at_startup = f.check_updates; s.auto_install_updates = f.auto_install;
-                self.save_settings(); open = false; self.refresh_home();
+            // un échec (ex. exécutable non installé) n'empêche pas d'enregistrer les autres réglages
+            let mut start = f.start_with_windows;
+            if start != system::is_autostart_enabled() {
+                if let Err(e) = system::set_autostart(start) { self.notify(e); start = system::is_autostart_enabled(); }
             }
+            let mut rem = (f.reminders, f.reminder_hour);
+            if rem != (self.settings.reminders_enabled, self.settings.reminder_hour) {
+                if let Err(e) = system::set_reminders(f.reminders, f.reminder_hour) { self.notify(e); rem = (self.settings.reminders_enabled, self.settings.reminder_hour); }
+            }
+            let s = &mut self.settings;
+            s.reminders_enabled = rem.0; s.reminder_hour = rem.1;
+            s.warn_days = f.warn_days; s.warn_km = f.warn_km; s.auto_backup = f.auto_backup; s.backup_folder = Some(f.backup_folder.trim().to_string());
+            s.start_with_windows = start; s.check_updates_at_startup = f.check_updates; s.auto_install_updates = f.auto_install;
+            self.save_settings(); open = false; self.refresh_home();
         }
         self.settings_open = open;
     }
@@ -311,7 +315,13 @@ impl ParcoraApp {
             Act::Restore(p) => {
                 self.modal = None;
                 self.screen = Screen::Home; // ferme les connexions SQLite avant de remplacer les fichiers
-                match backup::restore(&self.store, &p) { Ok(()) => self.notify("Restauration terminée."), Err(e) => self.notify(format!("Échec de la restauration : {e}")) }
+                // filet de sécurité : sauvegarde des données actuelles avant de les remplacer
+                let safety = backup::backup(&self.store, &self.settings.backup_dir(&self.data_folder()), chrono::Local::now().naive_local());
+                match (safety, backup::restore(&self.store, &p)) {
+                    (_, Err(e)) => self.notify(format!("Échec de la restauration : {e}")),
+                    (Ok(s), Ok(())) => self.notify(format!("Restauration terminée. Vos anciennes données ont été sauvegardées dans {}", s.display())),
+                    (Err(_), Ok(())) => self.notify("Restauration terminée."),
+                }
                 self.refresh_home();
             }
         }

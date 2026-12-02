@@ -157,7 +157,7 @@ pub fn space_report(path: &Path, space: Space, d: &SpaceData, today: NaiveDate, 
     let in_service = d.vehicles.iter().filter(|v| v.status == VehicleStatus::InService).count();
     let mut summary = vec![("Véhicules", format!("{} (dont {} en service)", d.vehicles.len(), in_service))];
     if space == Space::Game {
-        summary.push(("Valeur du parc", format!("{:.0} EUR", d.vehicles.iter().map(|v| v.purchase_price.unwrap_or(0.0)).sum::<f64>())));
+        summary.push(("Places totales", d.vehicles.iter().map(|v| v.seats_sitting.unwrap_or(0)).sum::<i64>().to_string()));
     } else {
         let total: f64 = d.vehicles.iter().map(|v| { let c = costs::for_vehicle(d, v.id, None, None); c.fuel + c.maintenance }).sum();
         summary.push(("Échéances à surveiller", n_alerts.to_string()));
@@ -184,13 +184,17 @@ pub fn vehicle_sheet(path: &Path, space: Space, d: &SpaceData, vehicle_id: i64, 
     let s = |o: &Option<String>| o.clone().unwrap_or_default();
     let n = |o: Option<i64>| o.map(|x| x.to_string()).unwrap_or_default();
     pdf.heading("Identification");
+    if space == Space::Game {
+        pdf.key_value(&[("N° de parc", s(&v.fleet_number)), ("Marque", s(&v.brand)), ("Modèle", s(&v.model)), ("Places", n(v.seats_sitting)), ("Portes", n(v.doors)),
+            ("Carburant", v.energy.label().into()), ("Observation", s(&v.notes))]);
+        return pdf.save(path);
+    }
     pdf.key_value(&[("N° de parc", s(&v.fleet_number)), ("Propriétaire", owner), ("Catégorie", v.category.label().into()), ("Marque", s(&v.brand)), ("Modèle", s(&v.model)),
         ("Immatriculation", s(&v.plate)), ("VIN", s(&v.vin)), ("Année", n(v.year)), ("Kilométrage", format!("{} km", v.mileage)), ("Énergie", v.energy.label().into()),
         ("Places assises", n(v.seats_sitting)), ("Places debout", n(v.seats_standing)), ("Norme Euro", s(&v.euro_norm)), ("Statut", v.status.label().into()),
         ("Prix d'achat", v.purchase_price.map(|p| format!("{p:.0} EUR")).unwrap_or_default()), ("Date d'achat", v.purchase_date.map(fr_date).unwrap_or_default()),
         ("Usure / confort", match (v.wear, v.comfort) { (None, None) => String::new(), (w, c) => format!("{} % / {} %", w.map(|x| x.to_string()).unwrap_or("-".into()), c.map(|x| x.to_string()).unwrap_or("-".into())) }),
         ("Notes", s(&v.notes))]);
-    if space == Space::Game { return pdf.save(path); }
 
     let only = |sheet: Sheet| -> Sheet { Sheet { rows: sheet.rows.into_iter().filter(|r| r.first() == Some(&Cell::Text(v.display()))).collect(), ..sheet } };
     let strip = |mut sheet: Sheet| -> Sheet { sheet.headers.remove(0); for r in sheet.rows.iter_mut() { r.remove(0); } sheet };
