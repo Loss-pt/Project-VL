@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1200" height="760" fill="#F2F5F3"/>
+<text x="60" y="70" font-size="22" fill="#5E6B66" letter-spacing="3">PROPOSITION 3</text>
+<g transform="translate(60,110)">
+ <path d="M90 0 L168 45 V135 L90 180 L12 135 V45 Z" fill="#1E4D45"/>
+ <!-- bus de profil -->
+ <rect x="32" y="56" width="116" height="56" rx="12" fill="#FFFFFF"/>
+ <rect x="42" y="66" width="20" height="20" rx="3" fill="#1E4D45"/><rect x="68" y="66" width="20" height="20" rx="3" fill="#1E4D45"/><rect x="94" y="66" width="20" height="20" rx="3" fill="#1E4D45"/><rect x="120" y="66" width="20" height="20" rx="3" fill="#1E4D45"/>
+ <rect x="32" y="96" width="116" height="6" fill="#E3A21A"/>
+ <circle cx="60" cy="116" r="15" fill="#FFFFFF" stroke="#1E4D45" stroke-width="5"/><circle cx="120" cy="116" r="15" fill="#FFFFFF" stroke="#1E4D45" stroke-width="5"/>
+ <text x="215" y="108" font-size="96" font-weight="700" fill="#1E4D45">Parcora</text>
+ <text x="219" y="150" font-size="26" fill="#5E6B66" letter-spacing="1">Gestion de parc de v&#233;hicules</text>
+</g>
+<text x="60" y="360" font-size="22" fill="#5E6B66" letter-spacing="3">PALETTE</text>
+<g transform="translate(60,385)">
+ <rect width="170" height="110" rx="12" fill="#1E4D45"/><text x="14" y="140" font-size="16" fill="#333">Vert for&#234;t #1E4D45</text>
+ <rect x="200" width="170" height="110" rx="12" fill="#5F9A89"/><text x="214" y="140" font-size="16" fill="#333">Vert sauge #5F9A89</text>
+ <rect x="400" width="170" height="110" rx="12" fill="#E3A21A"/><text x="414" y="140" font-size="16" fill="#333">Ambre #E3A21A</text>
+ <rect x="600" width="170" height="110" rx="12" fill="#E4EBE8" stroke="#CAD5D0"/><text x="614" y="140" font-size="16" fill="#333">Gris vert #E4EBE8</text>
+ <rect x="800" width="170" height="110" rx="12" fill="#C0463A"/><text x="814" y="140" font-size="16" fill="#333">Urgence #C0463A</text>
+</g>
+<text x="60" y="580" font-size="22" fill="#5E6B66" letter-spacing="3">TYPOGRAPHIE ET APER&#199;U</text>
+<text x="60" y="630" font-size="34" font-weight="700" fill="#1E4D45">Segoe UI Semibold &#8211; titres</text>
+<text x="60" y="668" font-size="22" fill="#333">Segoe UI Regular &#8211; texte et tableaux, lisible et natif Windows</text>
+<g transform="translate(760,590)">
+ <rect width="380" height="130" rx="10" fill="#FFFFFF" stroke="#CAD5D0"/>
+ <rect width="380" height="34" rx="10" fill="#1E4D45"/><rect y="20" width="380" height="14" fill="#1E4D45"/>
+ <text x="14" y="23" font-size="15" fill="#fff">Parcora &#8211; Transport de voyageurs</text>
+ <rect x="14" y="52" width="170" height="26" rx="5" fill="#E4EBE8"/><text x="22" y="70" font-size="14" fill="#333">Bus 214 &#8211; CT dans 12 j</text>
+ <rect x="194" y="52" width="70" height="26" rx="5" fill="#E3A21A"/><text x="204" y="70" font-size="14" fill="#fff">Alerte</text>
+ <rect x="14" y="90" width="170" height="26" rx="5" fill="#E4EBE8"/><text x="22" y="108" font-size="14" fill="#333">Car 031 &#8211; &#224; jour</text>
+ <rect x="194" y="90" width="70" height="26" rx="5" fill="#5F9A89"/><text x="208" y="108" font-size="14" fill="#fff">OK</text>
+</g>
+</svg>

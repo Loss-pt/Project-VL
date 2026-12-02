@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1200" height="760" fill="#F3F1ED"/>
+<text x="60" y="70" font-size="22" fill="#6B6A66" letter-spacing="3">PROPOSITION 2</text>
+<g transform="translate(60,110)">
+ <circle cx="90" cy="90" r="90" fill="#26323F"/>
+ <circle cx="90" cy="90" r="52" fill="none" stroke="#FFFFFF" stroke-width="14"/>
+ <circle cx="90" cy="90" r="12" fill="#FFFFFF"/>
+ <path d="M28 138 C70 138 70 92 110 92 S150 62 158 44" fill="none" stroke="#E8731F" stroke-width="10" stroke-linecap="round"/>
+ <circle cx="28" cy="138" r="11" fill="#E8731F" stroke="#26323F" stroke-width="4"/>
+ <circle cx="158" cy="44" r="13" fill="#E8731F" stroke="#26323F" stroke-width="4"/>
+ <text x="215" y="108" font-size="96" font-weight="700" fill="#26323F">Voyago</text>
+ <text x="219" y="150" font-size="26" fill="#6B6A66" letter-spacing="1">Gestion de parc de v&#233;hicules</text>
+</g>
+<text x="60" y="360" font-size="22" fill="#6B6A66" letter-spacing="3">PALETTE</text>
+<g transform="translate(60,385)">
+ <rect width="170" height="110" rx="12" fill="#26323F"/><text x="14" y="140" font-size="16" fill="#333">Anthracite #26323F</text>
+ <rect x="200" width="170" height="110" rx="12" fill="#3F5E7E"/><text x="214" y="140" font-size="16" fill="#333">Bleu ardoise #3F5E7E</text>
+ <rect x="400" width="170" height="110" rx="12" fill="#E8731F"/><text x="414" y="140" font-size="16" fill="#333">Orange #E8731F</text>
+ <rect x="600" width="170" height="110" rx="12" fill="#FFFFFF" stroke="#D8D4CC"/><text x="614" y="140" font-size="16" fill="#333">Blanc #FFFFFF</text>
+ <rect x="800" width="170" height="110" rx="12" fill="#4E9A6B"/><text x="814" y="140" font-size="16" fill="#333">Validation #4E9A6B</text>
+</g>
+<text x="60" y="580" font-size="22" fill="#6B6A66" letter-spacing="3">TYPOGRAPHIE ET APER&#199;U</text>
+<text x="60" y="630" font-size="34" font-weight="700" fill="#26323F">Segoe UI Semibold &#8211; titres</text>
+<text x="60" y="668" font-size="22" fill="#333">Segoe UI Regular &#8211; texte et tableaux, lisible et natif Windows</text>
+<g transform="translate(760,590)">
+ <rect width="380" height="130" rx="10" fill="#FFFFFF" stroke="#D8D4CC"/>
+ <rect width="380" height="34" rx="10" fill="#26323F"/><rect y="20" width="380" height="14" fill="#26323F"/>
+ <text x="14" y="23" font-size="15" fill="#fff">Voyago &#8211; Transport de voyageurs</text>
+ <rect x="14" y="52" width="170" height="26" rx="5" fill="#EEF1F4"/><text x="22" y="70" font-size="14" fill="#333">Bus 214 &#8211; CT dans 12 j</text>
+ <rect x="194" y="52" width="70" height="26" rx="5" fill="#E8731F"/><text x="204" y="70" font-size="14" fill="#fff">Alerte</text>
+ <rect x="14" y="90" width="170" height="26" rx="5" fill="#EEF1F4"/><text x="22" y="108" font-size="14" fill="#333">Car 031 &#8211; &#224; jour</text>
+ <rect x="194" y="90" width="70" height="26" rx="5" fill="#4E9A6B"/><text x="208" y="108" font-size="14" fill="#fff">OK</text>
+</g>
+</svg>
