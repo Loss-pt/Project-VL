@@ -31,7 +31,24 @@ public partial class App : Application
         ApplyTheme(Settings.Theme);
         try { if (Settings.AutoBackup) BackupService.AutoBackup(Store, BackupFolder(), DateTime.Now); } catch { /* la sauvegarde ne doit jamais bloquer le démarrage */ }
 
-        new MainWindow().Show();
+        var main = new MainWindow();
+        main.Show();
+        SystemIntegration.RefreshAutoStartPath();
+        if (Settings.CheckUpdatesAtStartup && SystemIntegration.IsInstalledExe) _ = StartupUpdateCheckAsync(main);
+    }
+
+    static async Task StartupUpdateCheckAsync(Window owner)
+    {
+        try
+        {
+            var found = await SystemIntegration.CheckForUpdateAsync();
+            if (found == null) return;
+            if (!Settings.AutoInstallUpdates &&
+                MessageBox.Show(owner, $"La version {found.Version} de Parcora est disponible (vous avez la {SystemIntegration.CurrentVersion}).\n\nInstaller maintenant ? Parcora redémarrera, vos données sont conservées.",
+                    "Mise à jour disponible", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+            await SystemIntegration.DownloadAndRestartAsync(found, null);
+        }
+        catch { /* pas de connexion ou dossier non modifiable : on réessaiera au prochain démarrage */ }
     }
 
     public static string BackupFolder() => string.IsNullOrWhiteSpace(Settings.BackupFolder) ? System.IO.Path.Combine(Store.DataFolder, "sauvegardes") : Settings.BackupFolder!;

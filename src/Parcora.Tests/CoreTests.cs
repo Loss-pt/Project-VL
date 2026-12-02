@@ -128,3 +128,59 @@ public class CatalogTests
         Assert.Equal("Véhicule 0", new Parcora.Core.Models.Vehicle().Display);
     }
 }
+
+public class UpdateTests
+{
+    const string Json = """
+    {"tag_name":"v0.2.0","draft":false,"body":"Notes","assets":[
+      {"name":"autre.zip","browser_download_url":"https://x/autre.zip"},
+      {"name":"Parcora-0.2.0-win-x64.exe","browser_download_url":"https://x/Parcora-0.2.0-win-x64.exe","digest":"sha256:ABCDEF"}]}
+    """;
+
+    [Fact]
+    public void ParsesLatestRelease()
+    {
+        var r = Parcora.Core.Services.UpdateService.ParseLatest(Json)!;
+        Assert.Equal(new Version(0, 2, 0), r.Version);
+        Assert.Equal("Parcora-0.2.0-win-x64.exe", r.AssetName);
+        Assert.Equal("ABCDEF", r.Sha256);
+        Assert.Null(Parcora.Core.Services.UpdateService.ParseLatest("""{"tag_name":"v1.0.0","assets":[]}"""));
+        Assert.Null(Parcora.Core.Services.UpdateService.ParseLatest("""{"tag_name":"abc","assets":[]}"""));
+    }
+
+    [Theory]
+    [InlineData("0.2.0", "0.1.1", true)]
+    [InlineData("0.1.1", "0.1.1", false)]
+    [InlineData("0.1.10", "0.1.9", true)]
+    [InlineData("0.1.0", "0.1.1", false)]
+    [InlineData("1.0.0", "0.9.9", true)]
+    public void VersionComparison(string latest, string current, bool expected)
+    {
+        Assert.True(Parcora.Core.Services.UpdateService.TryParseVersion("v" + latest, out var l));
+        Assert.True(Parcora.Core.Services.UpdateService.TryParseVersion(current, out var c));
+        Assert.Equal(expected, Parcora.Core.Services.UpdateService.IsNewer(l, c));
+        Assert.Equal(new Version(0, 1, 1), Parcora.Core.Services.UpdateService.Normalize(new Version(0, 1, 1, 0)));
+    }
+
+    sealed class Fake : HttpMessageHandler
+    {
+        public byte[] Data = System.Text.Encoding.UTF8.GetBytes("contenu de test");
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(Data) });
+    }
+
+    [Fact]
+    public async Task DownloadVerifiesChecksum()
+    {
+        var fake = new Fake();
+        var good = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fake.Data));
+        var path = Path.Combine(Path.GetTempPath(), "parcora-dl-" + Guid.NewGuid() + ".exe");
+        using var http = new HttpClient(fake);
+        var ok = new Parcora.Core.Services.ReleaseInfo(new Version(0, 2, 0), "v0.2.0", "a-win-x64.exe", "https://x/a", good, "");
+        await Parcora.Core.Services.UpdateService.DownloadAsync(http, ok, path);
+        Assert.True(File.Exists(path)); File.Delete(path);
+        var bad = ok with { Sha256 = "00" };
+        await Assert.ThrowsAsync<InvalidDataException>(() => Parcora.Core.Services.UpdateService.DownloadAsync(http, bad, path));
+        Assert.False(File.Exists(path));
+    }
+}
