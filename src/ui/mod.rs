@@ -64,17 +64,22 @@ pub fn ease(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) 
 
 impl ParcoraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let folder = SpaceStore::default_folder();
-        let store = SpaceStore::new(&folder).expect("dossier de données");
+        // si le dossier de données n'est pas accessible, on travaille dans un dossier temporaire plutôt que de planter au démarrage
+        let (folder, store) = match SpaceStore::new(&SpaceStore::default_folder()) {
+            Ok(s) => (SpaceStore::default_folder(), s),
+            Err(_) => {
+                let tmp = std::env::temp_dir().join("Parcora");
+                (tmp.clone(), SpaceStore::new(&tmp).expect("dossier temporaire"))
+            }
+        };
         let settings = AppSettings::load(&folder);
         egui_extras::install_image_loaders(&cc.egui_ctx);
         theme::load_system_font(&cc.egui_ctx);
         theme::apply(&cc.egui_ctx, settings.is_dark());
 
         let (tx, rx) = channel();
-        let app = Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], notice: None, modal: None, settings_open: false,
-            form: SettingsForm::default(), tx, rx, update_status: String::new(), update_found: None, download_progress: None, busy_update: false, boot_start: Instant::now(), boot_stage: 0, shown_at: Instant::now() };
-        app
+        Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], notice: None, modal: None, settings_open: false,
+            form: SettingsForm::default(), tx, rx, update_status: String::new(), update_found: None, download_progress: None, busy_update: false, boot_start: Instant::now(), boot_stage: 0, shown_at: Instant::now() }
     }
 
     /// Démarrage en étapes (une par image) pour que l'écran de chargement s'anime pendant le travail.

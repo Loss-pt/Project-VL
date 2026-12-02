@@ -49,7 +49,7 @@ pub struct SpaceView {
     import: Option<ImportResult>,
     search: String,
     tab_at: Instant,
-    options_for: Option<usize>,
+    options_for: Option<(usize, usize)>,
 }
 
 const PERSONAL_CATS: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
@@ -188,8 +188,9 @@ impl SpaceView {
     // ---------- options d'un véhicule (Transport Manager) ----------
     fn options_window(&mut self, ctx: &egui::Context) {
         use crate::options::{self, Kind};
-        let Some(idx) = self.options_for else { return };
-        if idx >= self.data.vehicles.len() { self.options_for = None; return; }
+        let Some((idx, n)) = self.options_for else { return };
+        // si une ligne a été ajoutée ou supprimée entre-temps, l'index ne désigne plus le même véhicule : on ferme
+        if n != self.data.vehicles.len() || idx >= n { self.options_for = None; return; }
         let mut open = true;
         let title = format!("Options - {}", self.data.vehicles[idx].display());
         let opts = &mut self.data.vehicles[idx].options;
@@ -362,7 +363,8 @@ impl SpaceView {
                 }),
         }
         if let Some(oid) = open_options {
-            self.options_for = (0..self.data.vehicles.len()).find(|&i| Id::new(("veh-game", i, 7usize)) == oid);
+            let n = self.data.vehicles.len();
+            self.options_for = (0..n).find(|&i| Id::new(("veh-game", i, 7usize)) == oid).map(|i| (i, n));
         }
     }
 

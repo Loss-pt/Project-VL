@@ -2,6 +2,12 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.9.2 - 2 décembre 2026
+- Relecture complète du code et corrections :
+  - Démarrage : si le dossier de données est inaccessible, Parcora ne se ferme plus brutalement ; il travaille dans un dossier temporaire.
+  - Options d'un véhicule : la fenêtre se ferme si une ligne est ajoutée ou supprimée pendant qu'elle est ouverte (évite de modifier le mauvais véhicule).
+- Vérifications : 21 tests automatiques, analyse statique du code, contrôle visuel des écrans.
+
 ## 0.9.1 - 2 décembre 2026
 - Menus déroulants avec images (options Transport Manager) : un clic sur l'image valide le choix, comme un clic sur le texte. Même chose pour les cases à cocher des options d'atelier, SAEIV et billettique.
 
