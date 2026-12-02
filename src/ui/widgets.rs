@@ -87,8 +87,10 @@ pub fn owner_combo(ui: &mut Ui, id: Id, v: &mut Option<i64>, owners: &[(i64, Str
 }
 
 /// Petite image d'option (conserve les proportions).
-pub fn option_image(ui: &mut Ui, bytes: &'static [u8]) {
-    ui.add(egui::Image::from_bytes(format!("bytes://opt-{:p}", bytes.as_ptr()), bytes).max_size(egui::vec2(170.0, 30.0)));
+/// Renvoie la réponse de l'image : elle est cliquable (comme le texte à côté).
+pub fn option_image(ui: &mut Ui, bytes: &'static [u8]) -> egui::Response {
+    ui.add(egui::Image::from_bytes(format!("bytes://opt-{:p}", bytes.as_ptr()), bytes).max_size(egui::vec2(170.0, 30.0)).sense(egui::Sense::click()))
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// Liste déroulante avec recherche (sur n'importe quelle partie du nom) et saisie libre.
@@ -111,8 +113,8 @@ pub fn suggest_cell(ui: &mut Ui, id: Id, val: &mut Option<String>, options: impl
         egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
             for o in matches.iter().take(80) {
                 ui.horizontal(|ui| {
-                    if let Some(bytes) = icon(o) { option_image(ui, bytes); } else if any_icon { ui.add_space(34.0); }
-                    if ui.selectable_label(*o == &current, o.as_str()).clicked() { chosen = Some((*o).clone()); }
+                    let image_clicked = match icon(o) { Some(bytes) => option_image(ui, bytes).clicked(), None => { if any_icon { ui.add_space(34.0); } false } };
+                    if ui.selectable_label(*o == &current, o.as_str()).clicked() || image_clicked { chosen = Some((*o).clone()); }
                 });
             }
             if matches.is_empty() && needle.is_empty() { ui.label(RichText::new("Aucune proposition : saisissez librement.").italics()); }

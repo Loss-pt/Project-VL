@@ -230,9 +230,11 @@ impl SpaceView {
                                         ui.vertical(|ui| {
                                             for v in values.iter() {
                                                 ui.horizontal(|ui| {
-                                                    if let Some(bytes) = options::image(f.key, v) { option_image(ui, bytes); }
+                                                    let image_clicked = options::image(f.key, v).map_or(false, |bytes| option_image(ui, bytes).clicked());
                                                     let mut on = chosen.iter().any(|c| c == v);
-                                                    if ui.checkbox(&mut on, *v).changed() {
+                                                    let changed = ui.checkbox(&mut on, *v).changed() || image_clicked;
+                                                    if image_clicked { on = !on; }
+                                                    if changed {
                                                         if on { chosen.push(v.to_string()); } else { chosen.retain(|c| c != v); }
                                                     }
                                                 });
