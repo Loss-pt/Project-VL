@@ -40,11 +40,16 @@ fn parse_enum<T: Copy>(v: &str, all: &[T], label: impl Fn(T) -> &'static str, na
 }
 
 pub fn import_vehicles(text: &str, default_category: VehicleCategory) -> ImportResult {
-    let mut errors = Vec::new(); let mut list = Vec::new();
     let text = text.trim_start_matches('\u{feff}');
     let first = text.split('\n').next().unwrap_or("");
     let delim = if first.matches(';').count() >= first.matches(',').count() { ';' } else { ',' };
     let rows = parse_csv(text, delim);
+    import_rows(rows, default_category)
+}
+
+/// Même import, à partir de lignes déjà découpées (CSV ou feuille Excel) ; la première ligne contient les titres.
+pub fn import_rows(rows: Vec<Vec<String>>, default_category: VehicleCategory) -> ImportResult {
+    let mut errors = Vec::new(); let mut list = Vec::new();
     if rows.len() < 2 { errors.push("Le fichier ne contient aucune ligne de données.".into()); return ImportResult { vehicles: list, errors }; }
     let map: std::collections::HashMap<String, usize> = rows[0].iter().enumerate().map(|(i, h)| (norm(h), i)).collect();
     let get = |r: &Vec<String>, keys: &[&str]| -> Option<String> {

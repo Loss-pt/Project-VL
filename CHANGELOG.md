@@ -2,6 +2,13 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.4.0 - 2 décembre 2026
+- Rappels Windows : notification même quand Parcora est fermé (tâche planifiée quotidienne + ouverture de session), à activer dans Paramètres avec l'heure souhaitée.
+- Import Excel (.xlsx, .xls, .ods) en plus du CSV, avec la même fenêtre d'aperçu.
+- Exports : classeur Excel de tout l'espace, rapport PDF de l'espace, fiche PDF d'un véhicule (menu « Exporter »).
+- Pièces jointes : « Joindre… » copie le fichier dans le dossier de données de Parcora (pieces-jointes) ; elles sont incluses dans les sauvegardes et restaurées avec elles.
+- Installateur Parcora-Setup-X.Y.Z.exe (installation sans droits administrateur, raccourcis, désinstallation propre), publié avec chaque release.
+
 ## 0.3.0 - 2 décembre 2026
 - Le logiciel est entièrement réécrit en Rust (interface egui, SQLite). Un seul `Parcora.exe` autonome, plus léger et plus rapide au démarrage.
 - Toutes les fonctions de la 0.2.0 sont conservées : trois espaces, échéances, tableau de bord, import CSV, sauvegardes, thèmes, démarrage avec Windows, mises à jour automatiques.

@@ -21,4 +21,4 @@ Le format est identique à celui de la version C# (0.1.x - 0.2.x) : les données
 
 ## État d'avancement
 Fait : les trois espaces, échéances, tableau de bord, import CSV, sauvegarde/restauration, thème clair/sombre, démarrage avec Windows, mises à jour automatiques.
-Reste : notifications Windows en arrière-plan, import Excel (.xlsx), exports PDF/Excel, installateur, copie des pièces jointes dans le dossier de données.
+Pas encore faits : conducteurs/planning, lignes et rentabilité (jeu), simulateur d'achat, carburant et budget des véhicules personnels.

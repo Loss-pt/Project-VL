@@ -12,10 +12,31 @@ pub fn is_installed_exe() -> bool {
 // ---------- sélecteurs de fichiers ----------
 #[cfg(windows)]
 pub fn pick_file(description: &str, extensions: &[&str], start: Option<&Path>) -> Option<PathBuf> {
-    let mut d = rfd::FileDialog::new().add_filter(description, extensions);
+    let mut d = rfd::FileDialog::new();
+    if !extensions.is_empty() { d = d.add_filter(description, extensions); }
     if let Some(s) = start { d = d.set_directory(s); }
     d.pick_file()
 }
+#[cfg(windows)]
+pub fn save_file(default_name: &str, description: &str, ext: &str) -> Option<PathBuf> {
+    rfd::FileDialog::new().set_file_name(default_name).add_filter(description, &[ext]).save_file()
+}
+#[cfg(not(windows))]
+pub fn save_file(default_name: &str, _description: &str, _ext: &str) -> Option<PathBuf> {
+    // hors Windows (développement) : pas de boîte de dialogue, on écrit dans le dossier « exports » des données
+    let dir = crate::db::SpaceStore::default_folder().join("exports");
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir.join(default_name))
+}
+
+#[cfg(windows)]
+pub fn open_path(path: &Path) {
+    use std::os::windows::process::CommandExt;
+    let _ = std::process::Command::new("cmd.exe").args(["/c", "start", ""]).arg(path).creation_flags(0x0800_0000).spawn();
+}
+#[cfg(not(windows))]
+pub fn open_path(path: &Path) { let _ = std::process::Command::new("xdg-open").arg(path).spawn(); }
+
 #[cfg(windows)]
 pub fn pick_folder() -> Option<PathBuf> { rfd::FileDialog::new().pick_folder() }
 #[cfg(not(windows))]
@@ -28,25 +49,25 @@ pub fn pick_folder() -> Option<PathBuf> { None }
 mod reg {
     use winreg::{enums::*, RegKey};
     const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-    pub fn get() -> Option<String> { RegKey::predef(HKEY_CURRENT_USER).open_subkey(RUN).ok()?.get_value::<String, _>("Parcora").ok() }
-    pub fn set(v: Option<&str>) -> std::io::Result<()> {
+    pub fn get(name: &str) -> Option<String> { RegKey::predef(HKEY_CURRENT_USER).open_subkey(RUN).ok()?.get_value::<String, _>(name).ok() }
+    pub fn set(name: &str, v: Option<&str>) -> std::io::Result<()> {
         let (k, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(RUN)?;
-        match v { Some(p) => { let s: String = p.to_string(); k.set_value("Parcora", &s) } None => match k.delete_value("Parcora") { Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), r => r } }
+        match v { Some(p) => { let s: String = p.to_string(); k.set_value(name, &s) } None => match k.delete_value(name) { Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), r => r } }
     }
 }
 #[cfg(not(windows))]
 mod reg {
-    pub fn get() -> Option<String> { None }
-    pub fn set(_v: Option<&str>) -> std::io::Result<()> { Ok(()) }
+    pub fn get(_name: &str) -> Option<String> { None }
+    pub fn set(_name: &str, _v: Option<&str>) -> std::io::Result<()> { Ok(()) }
 }
 
-pub fn is_autostart_enabled() -> bool { reg::get().is_some() }
+pub fn is_autostart_enabled() -> bool { reg::get("Parcora").is_some() }
 
 pub fn set_autostart(enabled: bool) -> Result<(), String> {
     if enabled {
         if !is_installed_exe() { return Err("Le démarrage automatique n'est disponible qu'avec l'exécutable Parcora.exe.".into()); }
-        reg::set(Some(&format!("\"{}\"", exe_path().unwrap().display()))).map_err(|e| e.to_string())
-    } else { reg::set(None).map_err(|e| e.to_string()) }
+        reg::set("Parcora", Some(&format!("\"{}\"", exe_path().unwrap().display()))).map_err(|e| e.to_string())
+    } else { reg::set("Parcora", None).map_err(|e| e.to_string()) }
 }
 
 /// Si le programme a été déplacé, remet le bon chemin dans le démarrage automatique.
@@ -83,3 +104,36 @@ fn spawn_hidden(script: &Path) -> Result<(), String> {
 }
 #[cfg(not(windows))]
 fn spawn_hidden(_script: &Path) -> Result<(), String> { Err("Disponible uniquement sous Windows.".into()) }
+
+// ---------- rappels Windows (notification même application fermée) ----------
+#[cfg(windows)]
+const TASK_NAME: &str = "Parcora Rappels";
+
+#[cfg(windows)]
+fn schtasks(args: &[&str]) -> Result<bool, String> {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("schtasks.exe").args(args).creation_flags(0x0800_0000).output().map(|o| o.status.success()).map_err(|e| e.to_string())
+}
+
+/// Active ou désactive les rappels : une tâche planifiée quotidienne + un lancement à l'ouverture de session (sans droits administrateur).
+#[cfg(windows)]
+pub fn set_reminders(enabled: bool, hour: u32) -> Result<(), String> {
+    if enabled {
+        if !is_installed_exe() { return Err("Les rappels Windows ne sont disponibles qu'avec l'exécutable Parcora.exe.".into()); }
+        let exe = exe_path().unwrap();
+        let cmd = format!("\"{}\" --rappels", exe.display());
+        let at = format!("{:02}:00", hour.min(23));
+        if !schtasks(&["/Create", "/F", "/SC", "DAILY", "/ST", &at, "/TN", TASK_NAME, "/TR", &cmd])? {
+            return Err("Impossible de créer la tâche planifiée Windows des rappels.".into());
+        }
+        reg::set("ParcoraRappels", Some(&cmd)).map_err(|e| e.to_string())
+    } else {
+        let _ = schtasks(&["/Delete", "/F", "/TN", TASK_NAME]);
+        reg::set("ParcoraRappels", None).map_err(|e| e.to_string())
+    }
+}
+#[cfg(not(windows))]
+pub fn set_reminders(_enabled: bool, _hour: u32) -> Result<(), String> { Ok(()) }
+
+/// Remet à jour la tâche si Parcora.exe a été déplacé.
+pub fn refresh_reminders(enabled: bool, hour: u32) { if enabled && is_installed_exe() { let _ = set_reminders(true, hour); } }

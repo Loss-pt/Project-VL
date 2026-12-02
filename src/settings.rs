@@ -14,12 +14,15 @@ pub struct AppSettings {
     pub start_with_windows: bool,
     pub check_updates_at_startup: bool,
     pub auto_install_updates: bool,
+    pub reminders_enabled: bool,
+    pub reminder_hour: u32,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self { theme: "Light".into(), warn_days: 30, warn_km: 1000, auto_backup: true, backup_folder: None,
-               start_with_windows: false, check_updates_at_startup: true, auto_install_updates: false }
+               start_with_windows: false, check_updates_at_startup: true, auto_install_updates: false,
+               reminders_enabled: false, reminder_hour: 9 }
     }
 }
 

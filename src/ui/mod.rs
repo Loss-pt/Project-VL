@@ -52,7 +52,7 @@ pub struct ParcoraApp {
 }
 
 #[derive(Default, Clone)]
-struct SettingsForm { warn_days: i64, warn_km: i64, backup_folder: String, auto_backup: bool, start_with_windows: bool, check_updates: bool, auto_install: bool }
+struct SettingsForm { warn_days: i64, warn_km: i64, backup_folder: String, auto_backup: bool, start_with_windows: bool, check_updates: bool, auto_install: bool, reminders: bool, reminder_hour: u32 }
 
 impl ParcoraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -65,6 +65,7 @@ impl ParcoraApp {
 
         if settings.auto_backup { let _ = backup::auto_backup(&store, &settings.backup_dir(&folder), chrono::Local::now().naive_local(), 10); }
         system::refresh_autostart_path();
+        system::refresh_reminders(settings.reminders_enabled, settings.reminder_hour);
 
         let (tx, rx) = channel();
         let mut app = Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], notice: None, modal: None, settings_open: false,
@@ -170,7 +171,7 @@ impl ParcoraApp {
         if do_settings {
             let s = &self.settings;
             self.form = SettingsForm { warn_days: s.warn_days, warn_km: s.warn_km, backup_folder: s.backup_dir(&self.data_folder()).to_string_lossy().into_owned(), auto_backup: s.auto_backup,
-                start_with_windows: system::is_autostart_enabled(), check_updates: s.check_updates_at_startup, auto_install: s.auto_install_updates };
+                start_with_windows: system::is_autostart_enabled(), check_updates: s.check_updates_at_startup, auto_install: s.auto_install_updates, reminders: s.reminders_enabled, reminder_hour: s.reminder_hour };
             if !system::is_installed_exe() && self.update_status.is_empty() { self.update_status = "Mode développement : la mise à jour et le démarrage automatiques ne fonctionnent qu'avec Parcora.exe.".into(); }
             self.settings_open = true;
         }
@@ -238,6 +239,9 @@ impl ParcoraApp {
             ui.label(RichText::new(format!("Données : {}", self.store.folder.display())).weak());
             h(ui, "Démarrage");
             ui.checkbox(&mut self.form.start_with_windows, "Lancer Parcora au démarrage de Windows");
+            h(ui, "Rappels Windows");
+            ui.checkbox(&mut self.form.reminders, "Notification Windows pour les échéances, même quand Parcora est fermé");
+            ui.horizontal(|ui| { ui.label("Heure du rappel quotidien"); ui.add(egui::DragValue::new(&mut self.form.reminder_hour).range(0..=23).suffix(" h")); });
             h(ui, "Mises à jour");
             ui.label(RichText::new(format!("Version installée : {}", Version::current())).strong());
             ui.checkbox(&mut self.form.check_updates, "Rechercher les mises à jour au démarrage de Parcora");
@@ -259,8 +263,11 @@ impl ParcoraApp {
         if save {
             let f = self.form.clone();
             let autostart_ok = f.start_with_windows == system::is_autostart_enabled() || match system::set_autostart(f.start_with_windows) { Ok(()) => true, Err(e) => { self.notify(e); false } };
-            if autostart_ok {
+            let reminders_ok = autostart_ok && (f.reminders == self.settings.reminders_enabled && f.reminder_hour == self.settings.reminder_hour
+                || match system::set_reminders(f.reminders, f.reminder_hour) { Ok(()) => true, Err(e) => { self.notify(e); false } });
+            if reminders_ok {
                 let s = &mut self.settings;
+                s.reminders_enabled = f.reminders; s.reminder_hour = f.reminder_hour;
                 s.warn_days = f.warn_days; s.warn_km = f.warn_km; s.auto_backup = f.auto_backup; s.backup_folder = Some(f.backup_folder.trim().to_string());
                 s.start_with_windows = f.start_with_windows; s.check_updates_at_startup = f.check_updates; s.auto_install_updates = f.auto_install;
                 self.save_settings(); open = false; self.refresh_home();

@@ -36,8 +36,23 @@ pub fn backup(store: &SpaceStore, target_folder: &Path, now: NaiveDateTime) -> R
         zip.start_file(s.file_name(), opts).map_err(err)?;
         zip.write_all(&snapshot(&db)?).map_err(err)?;
     }
+    add_dir(&mut zip, &store.folder.join(crate::attachments::DIR), crate::attachments::DIR, opts)?;
     zip.finish().map_err(err)?;
     Ok(path)
+}
+
+fn add_dir(zip: &mut zip::ZipWriter<std::fs::File>, dir: &Path, prefix: &str, opts: zip::write::SimpleFileOptions) -> Result<(), String> {
+    let Ok(rd) = std::fs::read_dir(dir) else { return Ok(()) };
+    for e in rd.filter_map(|e| e.ok()) {
+        let name = format!("{prefix}/{}", e.file_name().to_string_lossy());
+        let p = e.path();
+        if p.is_dir() { add_dir(zip, &p, &name, opts)?; }
+        else if p.is_file() {
+            zip.start_file(&name, opts).map_err(err)?;
+            zip.write_all(&std::fs::read(&p).map_err(err)?).map_err(err)?;
+        }
+    }
+    Ok(())
 }
 
 /// Sauvegarde automatique : au plus une par jour, en conservant les `keep` dernières.
@@ -63,14 +78,24 @@ pub fn restore(store: &SpaceStore, zip_path: &Path) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(file).map_err(err)?;
     for i in 0..zip.len() {
         let mut e = zip.by_index(i).map_err(err)?;
-        let name = Path::new(e.name()).file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
-        if !DB_NAMES.contains(&name.as_str()) { continue; }
+        if e.is_dir() { continue; }
+        let entry = e.name().replace('\\', "/");
         let mut buf = Vec::new();
         e.read_to_end(&mut buf).map_err(err)?;
-        let target = store.folder.join(&name);
+        if let Some(rel) = entry.strip_prefix(&format!("{}/", crate::attachments::DIR)) {
+            // pièces jointes : on refuse tout chemin qui sortirait du dossier
+            let safe = !rel.is_empty() && Path::new(rel).components().all(|c| matches!(c, std::path::Component::Normal(_)));
+            if !safe { continue; }
+            let target = store.folder.join(crate::attachments::DIR).join(rel);
+            if let Some(parent) = target.parent() { std::fs::create_dir_all(parent).map_err(err)?; }
+            std::fs::write(target, buf).map_err(err)?;
+            continue;
+        }
+        let name = Path::new(&entry).file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+        if !DB_NAMES.contains(&name.as_str()) || entry.contains('/') { continue; }
         // les fichiers annexes WAL/SHM éventuels d'une ancienne base ne doivent pas survivre
         for ext in ["-wal", "-shm", "-journal"] { let _ = std::fs::remove_file(store.folder.join(format!("{name}{ext}"))); }
-        std::fs::write(target, buf).map_err(err)?;
+        std::fs::write(store.folder.join(&name), buf).map_err(err)?;
     }
     Ok(())
 }

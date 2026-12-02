@@ -1,0 +1,139 @@
+use chrono::NaiveDate;
+use parcora::attachments;
+use parcora::backup;
+use parcora::db::*;
+use parcora::excel::{self, Cell};
+use parcora::models::*;
+use parcora::pdf;
+use parcora::reminders;
+use parcora::settings::AppSettings;
+
+fn d(y: i32, m: u32, day: u32) -> NaiveDate { NaiveDate::from_ymd_opt(y, m, day).unwrap() }
+
+fn sample() -> SpaceData {
+    let mut data = SpaceData::default();
+    data.vehicles.push(Vehicle { id: 1, fleet_number: Some("214".into()), brand: Some("Heuliez Bus".into()), model: Some("GX 337".into()), plate: Some("AB-123-CD".into()), year: Some(2019), mileage: 245_000, category: VehicleCategory::UrbanBus, energy: EnergyType::Cng, seats_sitting: Some(30), ..Default::default() });
+    data.vehicles.push(Vehicle { id: 2, fleet_number: Some("215".into()), brand: Some("Mercedes-Benz".into()), model: Some("Citaro".into()), mileage: 1000, category: VehicleCategory::UrbanBus, ..Default::default() });
+    data.documents.push(VehicleDocument { vehicle_id: 1, doc_type: DocumentType::TechnicalInspection, due_date: Some(d(2026, 12, 14)), ..Default::default() });
+    data.plans.push(MaintenancePlan { vehicle_id: 1, task: "Vidange".into(), every_km: Some(20_000), last_done_km: Some(226_000), ..Default::default() });
+    data.interventions.push(Intervention { vehicle_id: 1, date: d(2026, 11, 22), kind: InterventionType::Corrective, description: "Freins avant & arrière".into(), cost: 640.0, mileage: Some(244_500), ..Default::default() });
+    data.fuel.push(FuelEntry { vehicle_id: 1, date: d(2026, 11, 12), quantity: 120.0, amount: 190.0, mileage: 244_000, ..Default::default() });
+    data.fuel.push(FuelEntry { vehicle_id: 1, date: d(2026, 11, 30), quantity: 115.0, amount: 180.0, mileage: 245_000, ..Default::default() });
+    data.breakdowns.push(Breakdown { vehicle_id: 1, description: "Porte arrière bloquée".into(), ..Default::default() });
+    data
+}
+
+#[test]
+fn attachments_are_copied_into_the_data_folder_and_resolved() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("Carte grise (copie).pdf");
+    std::fs::write(&src, b"%PDF-test").unwrap();
+    let now = d(2026, 12, 2).and_hms_opt(10, 30, 5).unwrap();
+    let rel = attachments::attach(dir.path(), Space::Fleet, &src, now).unwrap();
+    assert!(rel.starts_with("pieces-jointes/transport/20261202103005-Carte_grise__copie_.pdf"), "{rel}");
+    assert_eq!(std::fs::read(attachments::resolve(dir.path(), &rel)).unwrap(), b"%PDF-test");
+    assert!(attachments::is_managed(&rel));
+    assert_eq!(attachments::display_name(&rel), "Carte_grise__copie_.pdf");
+    let rel2 = attachments::attach(dir.path(), Space::Fleet, &src, now).unwrap();
+    assert_ne!(rel, rel2, "un second ajout ne doit pas écraser le premier");
+    // anciens chemins absolus saisis à la main
+    assert_eq!(attachments::resolve(dir.path(), src.to_str().unwrap()), src);
+    assert!(attachments::attach(dir.path(), Space::Fleet, &dir.path().join("absent.pdf"), now).is_err());
+}
+
+#[test]
+fn backups_include_attachments_and_restore_them_safely() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SpaceStore::new(dir.path()).unwrap();
+    drop(store.open(Space::Fleet).unwrap());
+    let src = dir.path().join("facture.pdf"); std::fs::write(&src, b"contenu").unwrap();
+    let now = d(2026, 12, 2).and_hms_opt(9, 0, 0).unwrap();
+    let rel = attachments::attach(dir.path(), Space::Fleet, &src, now).unwrap();
+    let zip = backup::backup(&store, &dir.path().join("bk"), now).unwrap();
+    std::fs::remove_dir_all(dir.path().join("pieces-jointes")).unwrap();
+    backup::restore(&store, &zip).unwrap();
+    assert_eq!(std::fs::read(attachments::resolve(dir.path(), &rel)).unwrap(), b"contenu");
+}
+
+#[test]
+fn excel_export_then_read_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("export.xlsx");
+    let data = sample();
+    let sheets = excel::all_sheets(Space::Fleet, &data, d(2026, 12, 2), 30, 1000);
+    assert_eq!(sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Véhicules", "Documents", "Plan d'entretien", "Interventions", "Carburant", "Pannes", "Échéances", "Coûts"]);
+    excel::write_xlsx(&path, &sheets).unwrap();
+    let rows = excel::read_rows(&path).unwrap();
+    assert_eq!(rows[0][0], "N° parc");
+    assert_eq!(rows[1][0], "214");
+    assert_eq!(rows[1][2], "Heuliez Bus");
+    assert_eq!(rows[1][7], "245000");
+    assert_eq!(excel::all_sheets(Space::Game, &data, d(2026, 12, 2), 30, 1000).len(), 1);
+}
+
+#[test]
+fn excel_file_can_be_imported_as_vehicles() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("parc.xlsx");
+    let sheet = excel::Sheet { name: "Parc".into(), headers: ["Marque", "Modèle", "Immatriculation", "Année", "Kilométrage", "Catégorie", "Énergie"].iter().map(|s| s.to_string()).collect(),
+        rows: vec![vec![Cell::Text("Setra".into()), Cell::Text("S 516 HD".into()), Cell::Text("EF-456-GH".into()), Cell::Int(2018), Cell::Int(410_000), Cell::Text("Autocar".into()), Cell::Text("Diesel".into())],
+                   vec![Cell::Text("Renault".into()), Cell::Text("Master".into()), Cell::Empty, Cell::Text("abc".into()), Cell::Empty, Cell::Text("Véhicule de service".into()), Cell::Empty]] };
+    excel::write_xlsx(&path, &[sheet]).unwrap();
+    let r = parcora::csv_import::import_rows(excel::read_rows(&path).unwrap(), VehicleCategory::UrbanBus);
+    assert_eq!(r.vehicles.len(), 2);
+    assert_eq!((r.vehicles[0].year, r.vehicles[0].mileage, r.vehicles[0].category), (Some(2018), 410_000, VehicleCategory::Coach));
+    assert_eq!(r.vehicles[1].category, VehicleCategory::ServiceVehicle);
+    assert!(r.errors.iter().any(|e| e.contains("année invalide")));
+}
+
+#[test]
+fn pdf_report_and_vehicle_sheet_are_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = sample();
+    let report = dir.path().join("rapport.pdf");
+    pdf::space_report(&report, Space::Fleet, &data, d(2026, 12, 2), 30, 1000, "0.4.0").unwrap();
+    let fiche = dir.path().join("fiche.pdf");
+    pdf::vehicle_sheet(&fiche, Space::Fleet, &data, 1, d(2026, 12, 2), "0.4.0").unwrap();
+    for p in [&report, &fiche] {
+        let bytes = std::fs::read(p).unwrap();
+        assert!(bytes.starts_with(b"%PDF-") && bytes.len() > 1500, "{p:?}");
+    }
+    // beaucoup de lignes : le rapport passe sur plusieurs pages sans erreur
+    let mut big = sample();
+    for i in 0..200 { big.vehicles.push(Vehicle { id: 100 + i, fleet_number: Some(format!("{}", 1000 + i)), brand: Some("MAN".into()), model: Some("Lion's City".into()), ..Default::default() }); }
+    pdf::space_report(&dir.path().join("grand.pdf"), Space::Fleet, &big, d(2026, 12, 2), 30, 1000, "0.4.0").unwrap();
+    assert!(pdf::vehicle_sheet(&dir.path().join("x.pdf"), Space::Fleet, &data, 999, d(2026, 12, 2), "0.4.0").is_err());
+}
+
+#[test]
+fn reminders_summary_dedup_and_encoding() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SpaceStore::new(dir.path()).unwrap();
+    let mut conn = store.open(Space::Fleet).unwrap();
+    let mut data = sample();
+    for v in data.vehicles.iter_mut() { v.id = 0; }
+    data.documents.clear(); data.plans.clear(); data.interventions.clear(); data.fuel.clear(); data.breakdowns.clear();
+    save_all(&mut conn, &mut data).unwrap();
+    let vid = data.vehicles[0].id;
+    data.documents.push(VehicleDocument { vehicle_id: vid, doc_type: DocumentType::TechnicalInspection, due_date: Some(d(2026, 12, 1)), ..Default::default() });
+    data.documents.push(VehicleDocument { vehicle_id: vid, doc_type: DocumentType::Insurance, due_date: Some(d(2026, 12, 10)), ..Default::default() });
+    save_all(&mut conn, &mut data).unwrap();
+    drop(conn);
+
+    let settings = AppSettings { reminders_enabled: true, ..Default::default() };
+    let list = reminders::collect(&store, &settings, d(2026, 12, 2));
+    let (title, body) = reminders::summary(&list).unwrap();
+    assert!(title.contains("2 échéance(s)") && title.contains("1 dépassée(s)"), "{title}");
+    assert!(body.contains("Contrôle technique") && body.contains("dépassé de 1 j"), "{body}");
+    assert!(reminders::summary(&[]).is_none());
+
+    assert!(!reminders::already_sent_today(dir.path(), d(2026, 12, 2)));
+    reminders::mark_sent(dir.path(), d(2026, 12, 2));
+    assert!(reminders::already_sent_today(dir.path(), d(2026, 12, 2)));
+    assert!(!reminders::already_sent_today(dir.path(), d(2026, 12, 3)));
+
+    // le script de notification échappe les caractères spéciaux ; l'encodage base64 UTF-16 est celui attendu par PowerShell
+    let script = reminders::toast_script("A & B <x>", "l'ligne\n2");
+    assert!(script.contains("A &amp; B &lt;x&gt;") && script.contains("l''ligne&#10;2"));
+    assert_eq!(reminders::encode_powershell("Hi"), "SABpAA==");
+}

@@ -3,7 +3,7 @@
 use super::theme::{self, Palette};
 use super::{system, widgets::*};
 use crate::alerts::{self, Alert, AlertLevel};
-use crate::catalog;
+use crate::{attachments, catalog, excel, pdf};
 use crate::costs;
 use crate::csv_import::{self, ImportResult};
 use crate::db::{self, SpaceStore};
@@ -35,9 +35,12 @@ impl Tab {
 
 pub enum SpaceEvent { None, Back }
 
+enum Export { Excel, Report, Vehicle(i64) }
+
 pub struct SpaceView {
     pub space: Space,
     conn: Connection,
+    data_folder: std::path::PathBuf,
     data: SpaceData,
     tab: Tab,
     status: String,
@@ -56,7 +59,7 @@ impl SpaceView {
     pub fn open(store: &SpaceStore, space: Space) -> Result<Self, String> {
         let conn = store.open(space)?;
         let data = db::load_all(&conn)?;
-        Ok(Self { space, conn, data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None })
+        Ok(Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None })
     }
 
     pub fn data(&self) -> &SpaceData { &self.data }
@@ -72,6 +75,7 @@ impl SpaceView {
     pub fn show(&mut self, ctx: &egui::Context, ui: &mut Ui, settings: &AppSettings) -> SpaceEvent {
         let pal = theme::palette(settings.is_dark());
         let mut event = SpaceEvent::None;
+        let mut export: Option<Export> = None;
 
         if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) { self.save(); }
         if self.last_save.elapsed() > Duration::from_secs(30) { self.save(); }
@@ -81,13 +85,23 @@ impl SpaceView {
             if ui.button("« Accueil").clicked() { self.save(); event = SpaceEvent::Back; }
             ui.label(RichText::new(self.space.label()).size(22.0).strong());
             if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).on_hover_text("Ctrl+S").clicked() { self.save(); }
-            if ui.button("Importer un CSV…").clicked() { self.pick_csv(); }
+            if ui.button("Importer (CSV / Excel)…").clicked() { self.pick_import(); }
+            ui.menu_button("Exporter", |ui| {
+                if ui.button("Excel : tout l'espace").clicked() { export = Some(Export::Excel); ui.close_menu(); }
+                if ui.button("PDF : rapport de l'espace").clicked() { export = Some(Export::Report); ui.close_menu(); }
+                ui.menu_button("PDF : fiche d'un véhicule", |ui| {
+                    egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                        for v in self.data.vehicles.iter().filter(|v| v.id != 0) { if ui.button(v.display()).clicked() { export = Some(Export::Vehicle(v.id)); ui.close_menu(); } }
+                    });
+                });
+            });
             if !self.status.is_empty() {
                 let c = if self.status_is_error { pal.danger } else { pal.muted };
                 ui.label(RichText::new(&self.status).color(c));
             }
         });
         ui.add_space(4.0);
+        if let Some(e) = export { self.export(e, settings); }
 
         let tabs = Tab::for_space(self.space);
         let previous = self.tab;
@@ -117,18 +131,48 @@ impl SpaceView {
         event
     }
 
-    // ---------- import CSV ----------
-    fn pick_csv(&mut self) {
-        let Some(path) = system::pick_file("Fichiers CSV", &["csv", "txt"], None) else {
+    // ---------- import CSV / Excel ----------
+    fn pick_import(&mut self) {
+        let Some(path) = system::pick_file("Fichiers CSV ou Excel", &["csv", "txt", "xlsx", "xls", "ods"], None) else {
             self.status = "Aucun fichier choisi (le sélecteur de fichiers n'est disponible que sous Windows).".into(); self.status_is_error = false; return;
         };
-        match std::fs::read(&path) {
-            Ok(bytes) => {
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let result = if matches!(ext.as_str(), "xlsx" | "xls" | "ods") {
+            excel::read_rows(&path).map(|rows| csv_import::import_rows(rows, default_category(self.space)))
+        } else {
+            std::fs::read(&path).map_err(|e| format!("Lecture impossible : {e}")).map(|bytes| {
                 // CSV d'Excel : souvent en Windows-1252 plutôt qu'en UTF-8
                 let text = String::from_utf8(bytes).unwrap_or_else(|e| e.into_bytes().iter().map(|&b| b as char).collect());
-                self.import = Some(csv_import::import_vehicles(&text, default_category(self.space)));
+                csv_import::import_vehicles(&text, default_category(self.space))
+            })
+        };
+        match result { Ok(r) => self.import = Some(r), Err(e) => { self.status = e; self.status_is_error = true; } }
+    }
+
+    // ---------- exports ----------
+    fn export(&mut self, kind: Export, settings: &AppSettings) {
+        if !self.save() { return; }
+        let slug = match self.space { Space::Game => "jeu", Space::Personal => "personnel", Space::Fleet => "transport" };
+        let stamp = today().format("%Y%m%d");
+        let version = crate::VERSION;
+        let (name, desc, ext) = match &kind {
+            Export::Excel => (format!("Parcora-{slug}-{stamp}.xlsx"), "Classeur Excel", "xlsx"),
+            Export::Report => (format!("Parcora-rapport-{slug}-{stamp}.pdf"), "Document PDF", "pdf"),
+            Export::Vehicle(id) => {
+                let n = self.data.vehicle(*id).map(|v| v.display()).unwrap_or_default();
+                let clean: String = n.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
+                (format!("Parcora-fiche-{clean}-{stamp}.pdf"), "Document PDF", "pdf")
             }
-            Err(e) => { self.status = format!("Lecture impossible : {e}"); self.status_is_error = true; }
+        };
+        let Some(path) = system::save_file(&name, desc, ext) else { return };
+        let result = match kind {
+            Export::Excel => excel::write_xlsx(&path, &excel::all_sheets(self.space, &self.data, today(), settings.warn_days, settings.warn_km)),
+            Export::Report => pdf::space_report(&path, self.space, &self.data, today(), settings.warn_days, settings.warn_km, version),
+            Export::Vehicle(id) => pdf::vehicle_sheet(&path, self.space, &self.data, id, today(), version),
+        };
+        match result {
+            Ok(()) => { self.status_is_error = false; self.status = format!("Exporté : {}", path.display()); system::open_path(&path); }
+            Err(e) => { self.status_is_error = true; self.status = format!("Export impossible : {e}"); }
         }
     }
 
@@ -228,15 +272,34 @@ impl SpaceView {
 
     fn documents_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
-        editable_table(ui, "docs", &[("Véhicule", 230.0), ("Type", 170.0), ("Libellé", 180.0), ("Échéance", 110.0), ("Fichier joint (chemin)", 280.0)],
+        let (folder, space) = (self.data_folder.clone(), self.space);
+        let mut msg: Option<(String, bool)> = None;
+        editable_table(ui, "docs", &[("Véhicule", 230.0), ("Type", 170.0), ("Libellé", 180.0), ("Échéance", 110.0), ("Pièce jointe", 330.0)],
             &mut self.data.documents, "Ajouter un document", VehicleDocument::default,
             |ui, id, c, d| match c {
                 0 => vehicle_combo(ui, id, &mut d.vehicle_id, &vs),
                 1 => enum_combo(ui, id, &mut d.doc_type, DocumentType::ALL, |x| x.label()),
                 2 => opt_text_cell(ui, &mut d.label),
                 3 => opt_date_cell(ui, id, &mut d.due_date),
-                _ => opt_text_cell(ui, &mut d.file_path),
+                _ => {
+                    if ui.small_button("Joindre…").on_hover_text("Copie le fichier dans le dossier de données de Parcora").clicked() {
+                        if let Some(src) = system::pick_file("", &[], None) {
+                            match attachments::attach(&folder, space, &src, chrono::Local::now().naive_local()) {
+                                Ok(rel) => { d.file_path = Some(rel); msg = Some(("Pièce jointe copiée dans le dossier de données.".into(), false)); }
+                                Err(e) => msg = Some((format!("Pièce jointe impossible : {e}"), true)),
+                            }
+                        }
+                    }
+                    if let Some(p) = d.file_path.clone() {
+                        let missing = !attachments::resolve(&folder, &p).exists();
+                        let name = attachments::display_name(&p);
+                        let r = ui.link(if missing { format!("{name} (introuvable)") } else { name }).on_hover_text(p.as_str());
+                        if r.clicked() && !missing { system::open_path(&attachments::resolve(&folder, &p)); }
+                        if ui.small_button("×").on_hover_text("Retirer la pièce jointe (le fichier copié est conservé)").clicked() { d.file_path = None; }
+                    }
+                }
             });
+        if let Some((m, e)) = msg { self.status = m; self.status_is_error = e; }
     }
 
     fn plans_tab(&mut self, ui: &mut Ui) {

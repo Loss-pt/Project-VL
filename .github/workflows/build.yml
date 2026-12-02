@@ -41,10 +41,21 @@ jobs:
         shell: pwsh
         run: Copy-Item target/release/Parcora.exe "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe"
 
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DSourceExe=$PWD\target\release\Parcora.exe" installer\parcora.iss
+          if ($LASTEXITCODE -ne 0) { throw "Echec de la compilation de l'installateur" }
+          Copy-Item "dist\Parcora-Setup-${{ steps.ver.outputs.version }}.exe" .
+
       - uses: actions/upload-artifact@v4
         with:
           name: Parcora-${{ steps.ver.outputs.version }}-win-x64
-          path: Parcora-${{ steps.ver.outputs.version }}-win-x64.exe
+          path: |
+            Parcora-${{ steps.ver.outputs.version }}-win-x64.exe
+            Parcora-Setup-${{ steps.ver.outputs.version }}.exe
 
       - name: Publier la release GitHub (si cette version n'existe pas encore)
         shell: pwsh
@@ -54,4 +65,4 @@ jobs:
           $tag = "v${{ steps.ver.outputs.version }}"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { Write-Host "La release $tag existe déjà : rien à publier. Incrémentez VERSION pour une nouvelle release."; exit 0 }
-          gh release create $tag "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe" --target ${{ github.sha }} --title "Parcora $tag" --notes-file CHANGELOG.md --latest
+          gh release create $tag "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe" "Parcora-Setup-${{ steps.ver.outputs.version }}.exe" --target ${{ github.sha }} --title "Parcora $tag" --notes-file CHANGELOG.md --latest
