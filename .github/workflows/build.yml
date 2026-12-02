@@ -14,10 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-
       - name: Lire la version
         id: ver
         shell: pwsh
@@ -26,18 +22,24 @@ jobs:
           if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION invalide : '$v' (attendu X.Y.Z)" }
           "version=$v" >> $env:GITHUB_OUTPUT
 
-      - name: Tests
-        run: dotnet test src/Parcora.Tests -c Release
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
 
-      - name: Publication (exécutable autonome win-x64)
-        run: >
-          dotnet publish src/Parcora.App -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:Version=${{ steps.ver.outputs.version }} -o publish
+      - name: Tests
+        run: cargo test --release --locked
+
+      - name: Compilation (exécutable autonome win-x64)
+        run: cargo build --release --locked
 
       - name: Renommer l'exécutable
         shell: pwsh
-        run: Copy-Item publish/Parcora.exe "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe"
+        run: Copy-Item target/release/Parcora.exe "Parcora-${{ steps.ver.outputs.version }}-win-x64.exe"
 
       - uses: actions/upload-artifact@v4
         with:

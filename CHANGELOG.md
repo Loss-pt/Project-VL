@@ -2,6 +2,13 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.3.0 - 2 décembre 2026
+- Le logiciel est entièrement réécrit en Rust (interface egui, SQLite). Un seul `Parcora.exe` autonome, plus léger et plus rapide au démarrage.
+- Toutes les fonctions de la 0.2.0 sont conservées : trois espaces, échéances, tableau de bord, import CSV, sauvegardes, thèmes, démarrage avec Windows, mises à jour automatiques.
+- Vos données sont reprises telles quelles (mêmes fichiers dans %APPDATA%\Parcora). La mise à jour depuis la 0.2.0 se fait depuis Paramètres.
+- Marques et modèles : la recherche porte maintenant sur n'importe quelle partie du nom (taper « 337 » retrouve « GX 337 »), avec saisie libre possible.
+- Le thème sombre est complet (listes déroulantes, champs de saisie et sélecteurs compris).
+
 ## 0.2.0 - 2 décembre 2026
 - Paramètres : option « Lancer Parcora au démarrage de Windows ».
 - Paramètres : section « Mises à jour » (version installée, recherche manuelle, installation en un clic, téléchargement vérifié par somme de contrôle).

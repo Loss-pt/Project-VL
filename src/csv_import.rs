@@ -1,0 +1,73 @@
+//! Import de véhicules depuis un CSV (séparateur « ; » ou « , »). Colonnes reconnues par leur titre.
+
+use crate::models::*;
+
+pub struct ImportResult { pub vehicles: Vec<Vehicle>, pub errors: Vec<String> }
+
+/// Minuscules, sans accents ni ponctuation : « Modèle » -> « modele ».
+pub fn norm(s: &str) -> String {
+    s.trim().to_lowercase().chars().filter_map(|c| {
+        let c = match c { 'à'|'â'|'ä' => 'a', 'é'|'è'|'ê'|'ë' => 'e', 'î'|'ï' => 'i', 'ô'|'ö' => 'o', 'ù'|'û'|'ü' => 'u', 'ç' => 'c', 'œ' => 'o', o => o };
+        c.is_alphanumeric().then_some(c)
+    }).collect()
+}
+
+pub fn parse_csv(text: &str, delim: char) -> Vec<Vec<String>> {
+    let (mut rows, mut row, mut cur, mut q) = (Vec::new(), Vec::new(), String::new(), false);
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if q {
+            if c == '"' { if i + 1 < chars.len() && chars[i + 1] == '"' { cur.push('"'); i += 1; } else { q = false; } } else { cur.push(c); }
+        } else if c == '"' { q = true; }
+        else if c == delim { row.push(std::mem::take(&mut cur)); }
+        else if c == '\n' || c == '\r' {
+            if c == '\r' && i + 1 < chars.len() && chars[i + 1] == '\n' { i += 1; }
+            row.push(std::mem::take(&mut cur));
+            if row.iter().any(|x| !x.is_empty()) { rows.push(std::mem::take(&mut row)); } else { row.clear(); }
+        } else { cur.push(c); }
+        i += 1;
+    }
+    row.push(cur);
+    if row.iter().any(|x| !x.is_empty()) { rows.push(row); }
+    rows
+}
+
+fn parse_enum<T: Copy>(v: &str, all: &[T], label: impl Fn(T) -> &'static str, name: impl Fn(T) -> String) -> Option<T> {
+    let n = norm(v);
+    all.iter().copied().find(|e| norm(label(*e)) == n || norm(&name(*e)) == n)
+}
+
+pub fn import_vehicles(text: &str, default_category: VehicleCategory) -> ImportResult {
+    let mut errors = Vec::new(); let mut list = Vec::new();
+    let text = text.trim_start_matches('\u{feff}');
+    let first = text.split('\n').next().unwrap_or("");
+    let delim = if first.matches(';').count() >= first.matches(',').count() { ';' } else { ',' };
+    let rows = parse_csv(text, delim);
+    if rows.len() < 2 { errors.push("Le fichier ne contient aucune ligne de données.".into()); return ImportResult { vehicles: list, errors }; }
+    let map: std::collections::HashMap<String, usize> = rows[0].iter().enumerate().map(|(i, h)| (norm(h), i)).collect();
+    let get = |r: &Vec<String>, keys: &[&str]| -> Option<String> {
+        keys.iter().find_map(|k| map.get(*k).and_then(|&i| r.get(i)).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()))
+    };
+    for (n, r) in rows.iter().enumerate().skip(1) {
+        let line = n + 1;
+        let name = get(r, &["nom", "name", "vehicule"]); let plate = get(r, &["immatriculation", "plaque", "immat"]);
+        let brand = get(r, &["marque"]); let model = get(r, &["modele"]);
+        if name.is_none() && plate.is_none() && brand.is_none() && model.is_none() {
+            errors.push(format!("Ligne {line} : ni marque, modèle, nom ni immatriculation, ignorée.")); continue;
+        }
+        let mut v = Vehicle { name: name.unwrap_or_default(), plate, category: default_category, brand, model, vin: get(r, &["vin"]),
+            fleet_number: get(r, &["numero", "nparc", "numeroparc", "parc"]), notes: get(r, &["notes", "remarques"]), ..Vehicle::default() };
+        if let Some(y) = get(r, &["annee"]) { match y.parse() { Ok(n) => v.year = Some(n), Err(_) => errors.push(format!("Ligne {line} : année invalide « {y} ».")) } }
+        if let Some(k) = get(r, &["km", "kilometrage"]) { match k.replace([' ', '\u{a0}'], "").parse() { Ok(n) => v.mileage = n, Err(_) => errors.push(format!("Ligne {line} : kilométrage invalide « {k} ».")) } }
+        if let Some(c) = get(r, &["categorie", "type"]) {
+            match parse_enum(&c, VehicleCategory::ALL, |e| e.label(), |e| format!("{e:?}")) { Some(x) => v.category = x, None => errors.push(format!("Ligne {line} : catégorie inconnue « {c} ».")) }
+        }
+        if let Some(e) = get(r, &["energie", "carburant", "motorisation"]) {
+            match parse_enum(&e, EnergyType::ALL, |x| x.label(), |x| format!("{x:?}")) { Some(x) => v.energy = x, None => errors.push(format!("Ligne {line} : énergie inconnue « {e} ».")) }
+        }
+        list.push(v);
+    }
+    ImportResult { vehicles: list, errors }
+}
