@@ -165,3 +165,25 @@ fn transport_manager_excel_columns_are_imported() {
     assert!(al.iter().any(|a| a.what == "Contrôle technique" && a.days_left == Some(9)));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn vehicle_options_roundtrip_and_summary() {
+    use parcora::{models::*, options};
+    let dir = std::env::temp_dir().join(format!("parcora-opt-{}", std::process::id()));
+    let store = parcora::db::SpaceStore::new(dir.clone()).unwrap();
+    let mut conn = store.open(Space::Game).unwrap();
+    let mut v = Vehicle { fleet_number: Some("301".into()), ..Vehicle::default() };
+    options::set(&mut v.options, "tissu", Some("Tissu 5".into()));
+    options::set(&mut v.options, "tissu_couleur", Some("Gris".into()));
+    options::set_multi(&mut v.options, "atelier", vec!["Wifi".into(), "Radio FM".into()]);
+    let mut d = SpaceData::default(); d.vehicles = vec![v];
+    parcora::db::save_all(&mut conn, &mut d).unwrap();
+    let back = parcora::db::load_all(&conn).unwrap();
+    let o = &back.vehicles[0].options;
+    assert_eq!(o.get("tissu_couleur").map(String::as_str), Some("Gris"));
+    assert_eq!(options::multi(o, "atelier"), vec!["Wifi", "Radio FM"]);
+    assert_eq!(options::count(o), 4);
+    assert!(options::linked_values("tissu", "Tissu 5").contains(&"Multicolor"));
+    assert!(options::summary(o).contains("Personnalisation - Couleur du tissu : Gris"));
+    let _ = std::fs::remove_dir_all(dir);
+}

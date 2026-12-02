@@ -187,6 +187,12 @@ pub fn vehicle_sheet(path: &Path, space: Space, d: &SpaceData, vehicle_id: i64, 
     if space == Space::Game {
         pdf.key_value(&[("N° de parc", s(&v.fleet_number)), ("Marque", s(&v.brand)), ("Modèle", s(&v.model)), ("Places", n(v.seats_sitting)), ("Portes", n(v.doors)),
             ("Carburant", v.energy.label().into()), ("Date limite CT", v.ct_due.map(fr_date).unwrap_or_default()), ("Observation", s(&v.notes))]);
+        let opts = crate::options::lines(&v.options);
+        if !opts.is_empty() {
+            pdf.heading("Options");
+            let rows: Vec<(&str, String)> = opts.iter().map(|(k, x)| (k.as_str(), x.clone())).collect();
+            pdf.key_value(&rows);
+        }
         return pdf.save(path);
     }
     pdf.key_value(&[("N° de parc", s(&v.fleet_number)), ("Propriétaire", owner), ("Catégorie", v.category.label().into()), ("Marque", s(&v.brand)), ("Modèle", s(&v.model)),

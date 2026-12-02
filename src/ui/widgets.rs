@@ -87,7 +87,7 @@ pub fn owner_combo(ui: &mut Ui, id: Id, v: &mut Option<i64>, owners: &[(i64, Str
 }
 
 /// Liste déroulante avec recherche (sur n'importe quelle partie du nom) et saisie libre.
-pub fn suggest_cell(ui: &mut Ui, id: Id, val: &mut Option<String>, options: impl FnOnce() -> Vec<String>) {
+pub fn suggest_cell(ui: &mut Ui, id: Id, val: &mut Option<String>, options: impl FnOnce() -> Vec<String>, icon: &dyn Fn(&str) -> Option<&'static [u8]>) {
     let current = val.clone().unwrap_or_default();
     let shown = if current.is_empty() { "—".to_string() } else { current.clone() };
     let (qid, initid) = (id.with("q"), id.with("init"));
@@ -101,7 +101,12 @@ pub fn suggest_cell(ui: &mut Ui, id: Id, val: &mut Option<String>, options: impl
         let enter = te.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let mut chosen: Option<String> = None;
         egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-            for o in matches.iter().take(80) { if ui.selectable_label(*o == &current, o.as_str()).clicked() { chosen = Some((*o).clone()); } }
+            for o in matches.iter().take(80) {
+                ui.horizontal(|ui| {
+                    if let Some(bytes) = icon(o) { ui.add(egui::Image::from_bytes(format!("bytes://opt-{o}"), bytes).fit_to_exact_size(egui::vec2(28.0, 28.0))); }
+                    if ui.selectable_label(*o == &current, o.as_str()).clicked() { chosen = Some((*o).clone()); }
+                });
+            }
             if matches.is_empty() && needle.is_empty() { ui.label(RichText::new("Aucune proposition : saisissez librement.").italics()); }
         });
         let exact = all.iter().any(|o| o.eq_ignore_ascii_case(q.trim()));

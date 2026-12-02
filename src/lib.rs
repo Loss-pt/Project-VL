@@ -9,6 +9,7 @@ pub mod csv_import;
 pub mod db;
 pub mod excel;
 pub mod models;
+pub mod options;
 pub mod pdf;
 pub mod reminders;
 pub mod settings;
