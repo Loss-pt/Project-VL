@@ -15,6 +15,7 @@ fn cell_text(c: &Data) -> String {
         Data::String(s) => s.clone(),
         Data::Float(f) => if f.fract() == 0.0 && f.abs() < 1e15 { format!("{}", *f as i64) } else { f.to_string() },
         Data::Int(i) => i.to_string(),
+        Data::DateTime(dt) => dt.as_datetime().map(|d| d.format("%d/%m/%Y").to_string()).unwrap_or_default(),
         other => other.to_string(),
     }
 }
@@ -54,8 +55,8 @@ fn vname(d: &SpaceData, id: i64) -> Cell { Cell::Text(d.vehicle(id).map(|v| v.di
 pub fn vehicles_sheet(space: Space, d: &SpaceData) -> Sheet {
     let owner = |id: Option<i64>| id.and_then(|i| d.owners.iter().find(|o| o.id == i)).map(|o| t(&o.name)).unwrap_or(Cell::Empty);
     let (headers, rows): (Vec<String>, Vec<Vec<Cell>>) = match space {
-        Space::Game => (hs(&["N° de parc", "Marque", "Modèle", "Places", "Portes", "Carburant", "Observation"]),
-            d.vehicles.iter().map(|v| vec![ot(&v.fleet_number), ot(&v.brand), ot(&v.model), oi(v.seats_sitting), oi(v.doors), t(v.energy.label()), ot(&v.notes)]).collect()),
+        Space::Game => (hs(&["N° de parc", "Marque", "Modèle", "Places", "Portes", "Carburant", "Date limite CT", "Observation"]),
+            d.vehicles.iter().map(|v| vec![ot(&v.fleet_number), ot(&v.brand), ot(&v.model), oi(v.seats_sitting), oi(v.doors), t(v.energy.label()), od(v.ct_due), ot(&v.notes)]).collect()),
         Space::Personal => (hs(&["Propriétaire", "Nom", "Marque", "Modèle", "Catégorie", "Immatriculation", "VIN", "Année", "Km", "Énergie", "Statut", "Notes"]),
             d.vehicles.iter().map(|v| vec![owner(v.owner_id), t(&v.name), ot(&v.brand), ot(&v.model), t(v.category.label()), ot(&v.plate), ot(&v.vin), oi(v.year), Cell::Int(v.mileage), t(v.energy.label()), t(v.status.label()), ot(&v.notes)]).collect()),
         Space::Fleet => (hs(&["N° parc", "Catégorie", "Marque", "Modèle", "Immatriculation", "VIN", "Année", "Km", "Énergie", "Assises", "Debout", "Norme Euro", "Statut"]),

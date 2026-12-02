@@ -149,6 +149,7 @@ fn transport_manager_excel_columns_are_imported() {
     assert_eq!(v.fleet_number.as_deref(), Some("290"));
     assert_eq!((v.brand.as_deref(), v.model.as_deref()), (Some("Vanhool"), Some("New A360")));
     assert_eq!((v.seats_sitting, v.doors, v.energy), (Some(115), Some(2), EnergyType::Diesel));
+    assert_eq!(v.ct_due, chrono::NaiveDate::from_ymd_opt(2026, 11, 3));
     assert!(r.vehicles.iter().any(|v| v.notes.as_deref().map_or(false, |n| n.starts_with("ex fil Rouge"))));
     assert!(r.vehicles.iter().any(|v| v.energy == EnergyType::Cng));
     // aller-retour base de données (colonne Portes)
@@ -159,5 +160,8 @@ fn transport_manager_excel_columns_are_imported() {
     parcora::db::save_all(&mut conn, &mut d).unwrap();
     let back = parcora::db::load_all(&conn).unwrap();
     assert_eq!(back.vehicles[0].doors, Some(2));
+    assert_eq!(back.vehicles[0].ct_due, chrono::NaiveDate::from_ymd_opt(2026, 11, 3));
+    let al = parcora::alerts::compute(&back, chrono::NaiveDate::from_ymd_opt(2026, 10, 25).unwrap(), 30, 1000);
+    assert!(al.iter().any(|a| a.what == "Contrôle technique" && a.days_left == Some(9)));
     let _ = std::fs::remove_dir_all(dir);
 }

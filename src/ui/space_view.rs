@@ -230,7 +230,7 @@ impl SpaceView {
         let new_vehicle = move || Vehicle { category: default_category(space), ..Vehicle::default() };
         match space {
             Space::Game => editable_table(ui, "veh-game",
-                &[("N° de parc", 90.0), ("Marque", 160.0), ("Modèle", 190.0), ("Places", 70.0), ("Portes", 70.0), ("Carburant", 110.0), ("Observation", 320.0)],
+                &[("N° de parc", 90.0), ("Marque", 160.0), ("Modèle", 190.0), ("Places", 70.0), ("Portes", 70.0), ("Carburant", 110.0), ("Date limite CT", 120.0), ("Observation", 320.0)],
                 &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
                     0 => opt_text_cell(ui, &mut v.fleet_number),
@@ -239,6 +239,7 @@ impl SpaceView {
                     3 => opt_int_cell(ui, id, &mut v.seats_sitting),
                     4 => opt_int_cell(ui, id, &mut v.doors),
                     5 => enum_combo(ui, id, &mut v.energy, EnergyType::ALL, |x| x.label()),
+                    6 => opt_date_cell(ui, id, &mut v.ct_due),
                     _ => opt_text_cell(ui, &mut v.notes),
                 }),
             Space::Personal => editable_table(ui, "veh-perso",

@@ -2,6 +2,11 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.8.0 - 2 décembre 2026
+- Transport Manager : nouvelle colonne « Date limite CT » (contrôle technique) dans le tableau des véhicules.
+- Alertes : un contrôle technique proche ou dépassé apparaît dans l'accueil, l'onglet Tableau de bord/alertes, les notifications Windows et les exports.
+- Import Excel/CSV : la colonne « DL CT » est maintenant lue (dates Excel comprises).
+
 ## 0.7.0 - 2 décembre 2026
 - Écran de chargement au démarrage : logo, indicateur qui tourne, texte « Chargement… » avec les étapes (données, sauvegarde de sécurité, rappels, échéances) et barre de progression, puis l'accueil apparaît en fondu.
 - Animations : fondu à chaque changement d'écran et d'onglet, cartes de l'accueil qui s'illuminent au survol, barres du tableau de bord qui se remplissent progressivement.

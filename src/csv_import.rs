@@ -59,13 +59,17 @@ pub fn import_rows(rows: Vec<Vec<String>>, default_category: VehicleCategory) ->
         let line = n + 1;
         let name = get(r, &["nom", "name", "vehicule"]); let plate = get(r, &["immatriculation", "plaque", "immat"]);
         let brand = get(r, &["marque"]); let model = get(r, &["modele"]);
-        let only_blank = get(r, &["numero", "nparc", "numeroparc", "numerodeparc", "parc", "place", "places", "porte", "portes", "observation", "observations", "colonne1", "notes", "remarques"]).is_none();
+        let only_blank = get(r, &["numero", "nparc", "numeroparc", "numerodeparc", "parc", "place", "places", "porte", "portes", "observation", "observations", "colonne1", "notes", "remarques", "dlct"]).is_none();
         if name.is_none() && plate.is_none() && brand.is_none() && model.is_none() && only_blank { continue; } // ligne vide (seul le carburant est renseigné)
         if name.is_none() && plate.is_none() && brand.is_none() && model.is_none() {
             errors.push(format!("Ligne {line} : ni marque, modèle, nom ni immatriculation, ignorée.")); continue;
         }
         let mut v = Vehicle { name: name.unwrap_or_default(), plate, category: default_category, brand, model, vin: get(r, &["vin"]),
             fleet_number: get(r, &["numero", "nparc", "numeroparc", "numerodeparc", "parc"]), notes: get(r, &["observation", "observations", "colonne1", "notes", "remarques"]), ..Vehicle::default() };
+        if let Some(x) = get(r, &["dlct", "datelimitect", "datelimitecontroletechnique", "echeancect", "ct", "controletechnique"]) {
+            let parsed = ["%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y"].iter().find_map(|f| chrono::NaiveDate::parse_from_str(x.trim(), f).ok());
+            match parsed { Some(d) => v.ct_due = Some(d), None => errors.push(format!("Ligne {line} : date de contrôle technique invalide « {x} ».")) }
+        }
         for (keys, label) in [(&["place", "places", "sieges"][..], "places"), (&["porte", "portes"][..], "portes")] {
             if let Some(x) = get(r, keys) {
                 match x.replace(',', ".").parse::<f64>() { Ok(n) if n >= 0.0 => { if label == "places" { v.seats_sitting = Some(n as i64) } else { v.doors = Some(n as i64) } } _ => errors.push(format!("Ligne {line} : {label} invalide « {x} ».")) }

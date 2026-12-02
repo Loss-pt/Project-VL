@@ -35,6 +35,12 @@ pub fn compute(data: &SpaceData, today: NaiveDate, warn_days: i64, warn_km: i64)
         };
         list.push(Alert { vehicle_id: v.id, vehicle_name: v.display(), what, due_date: Some(due), due_km: None, level, days_left: Some((due - today).num_days()) });
     }
+    for v in &data.vehicles {
+        let Some(due) = v.ct_due else { continue };
+        let level = level_for(due, today, warn_days);
+        if level == AlertLevel::Ok { continue; }
+        list.push(Alert { vehicle_id: v.id, vehicle_name: v.display(), what: "Contrôle technique".into(), due_date: Some(due), due_km: None, level, days_left: Some((due - today).num_days()) });
+    }
     for p in &data.plans {
         let Some(v) = data.vehicle(p.vehicle_id) else { continue };
         let due_date = match (p.every_days, p.last_done_date) { (Some(n), Some(d)) => Some(d + chrono::Duration::days(n)), _ => None };
