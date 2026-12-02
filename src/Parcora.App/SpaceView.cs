@@ -104,20 +104,20 @@ public sealed class SpaceView : UserControl, IDisposable
         {
             case Space.Game:
                 cats = new[] { VehicleCategory.UrbanBus, VehicleCategory.ArticulatedBus, VehicleCategory.Midibus, VehicleCategory.Coach, VehicleCategory.ServiceVehicle, VehicleCategory.Other }; def = VehicleCategory.UrbanBus;
-                cols.AddRange(new[] { Text("Nom", "Name", 160), Text("Marque", "Brand", 110), Text("Modèle", "Model", 120), Combo("Catégorie", "Category", Items(cats, c => c.Fr())),
+                cols.AddRange(new DataGridColumn[] { Text("Nom", "Name", 160), Text("Marque", "Brand", 110), Text("Modèle", "Model", 120), Combo("Catégorie", "Category", Items(cats, c => c.Fr())),
                     Text("Prix d'achat", "PurchasePrice", 100), Date("Date d'achat", "PurchaseDate"), Text("Usure %", "Wear", 70), Text("Confort %", "Comfort", 80), Text("Places", "SeatsSitting", 70),
                     Combo("Statut", "Status", Items(Vals<VehicleStatus>(), s => s.Fr())), Text("Notes", "Notes", 200) });
                 break;
             case Space.Personal:
                 cats = new[] { VehicleCategory.Car, VehicleCategory.Motorcycle, VehicleCategory.Van, VehicleCategory.Other }; def = VehicleCategory.Car;
-                cols.AddRange(new[] { new DataGridComboBoxColumn { Header = "Propriétaire", ItemsSource = _db.Owners.Local.ToObservableCollection(), SelectedValuePath = "Id", DisplayMemberPath = "Name", SelectedValueBinding = new Binding("OwnerId") },
+                cols.AddRange(new DataGridColumn[] { new DataGridComboBoxColumn { Header = "Propriétaire", ItemsSource = _db.Owners.Local.ToObservableCollection(), SelectedValuePath = "Id", DisplayMemberPath = "Name", SelectedValueBinding = new Binding("OwnerId") },
                     Text("Nom", "Name", 140), Text("Marque", "Brand", 100), Text("Modèle", "Model", 110), Combo("Catégorie", "Category", Items(cats, c => c.Fr())), Text("Immatriculation", "Plate", 110),
                     Text("VIN", "Vin", 130), Text("Année", "Year", 60), Text("Km", "Mileage", 80), Combo("Énergie", "Energy", Items(Vals<EnergyType>(), e => e.Fr())),
                     Combo("Statut", "Status", Items(Vals<VehicleStatus>(), s => s.Fr())), Text("Notes", "Notes", 200) });
                 break;
             default:
                 cats = new[] { VehicleCategory.UrbanBus, VehicleCategory.ArticulatedBus, VehicleCategory.Midibus, VehicleCategory.Coach, VehicleCategory.ServiceVehicle }; def = VehicleCategory.UrbanBus;
-                cols.AddRange(new[] { Text("N° parc", "FleetNumber", 70), Text("Nom", "Name", 140), Combo("Catégorie", "Category", Items(cats, c => c.Fr())), Text("Marque", "Brand", 100), Text("Modèle", "Model", 110),
+                cols.AddRange(new DataGridColumn[] { Text("N° parc", "FleetNumber", 70), Text("Nom", "Name", 140), Combo("Catégorie", "Category", Items(cats, c => c.Fr())), Text("Marque", "Brand", 100), Text("Modèle", "Model", 110),
                     Text("Immatriculation", "Plate", 110), Text("VIN", "Vin", 130), Text("Année", "Year", 60), Text("Km", "Mileage", 80), Combo("Énergie", "Energy", Items(Vals<EnergyType>(), e => e.Fr())),
                     Text("Assises", "SeatsSitting", 65), Text("Debout", "SeatsStanding", 65), Text("Norme Euro", "EuroNorm", 80), Combo("Statut", "Status", Items(Vals<VehicleStatus>(), s => s.Fr())) });
                 break;
