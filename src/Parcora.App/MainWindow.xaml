@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Parcora - Gestion de parc de véhicules" Width="1200" Height="760" MinWidth="900" MinHeight="560"
-        WindowStartupLocation="CenterScreen" Icon="Assets/parcora.ico">
+        WindowStartupLocation="CenterScreen" Icon="Assets/parcora.ico"
+        Background="{DynamicResource Bg}" FontFamily="Segoe UI">
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{DynamicResource Primary}" Padding="16,10">
       <DockPanel>

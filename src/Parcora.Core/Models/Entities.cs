@@ -43,7 +43,17 @@ public class Vehicle
     public List<FuelEntry> FuelEntries { get; set; } = new();
     public List<Breakdown> Breakdowns { get; set; } = new();
 
-    public string Display => string.IsNullOrWhiteSpace(FleetNumber) ? Name : $"{FleetNumber} - {Name}";
+    /// <summary>Libellé lisible : n° de parc, nom (ou marque + modèle), immatriculation.</summary>
+    public string Display
+    {
+        get
+        {
+            var label = !string.IsNullOrWhiteSpace(Name) ? Name.Trim() : string.Join(" ", new[] { Brand, Model }.Where(x => !string.IsNullOrWhiteSpace(x))).Trim();
+            if (label.Length == 0) label = !string.IsNullOrWhiteSpace(Plate) ? Plate!.Trim() : $"Véhicule {Id}";
+            else if (!string.IsNullOrWhiteSpace(Plate) && !label.Equals(Plate.Trim(), StringComparison.OrdinalIgnoreCase)) label += $" ({Plate.Trim()})";
+            return string.IsNullOrWhiteSpace(FleetNumber) ? label : $"{FleetNumber.Trim()} - {label}";
+        }
+    }
 }
 
 public class VehicleDocument

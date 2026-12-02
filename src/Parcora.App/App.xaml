@@ -7,8 +7,7 @@
         <ResourceDictionary Source="Themes/Light.xaml"/>
       </ResourceDictionary.MergedDictionaries>
 
-      <Style TargetType="Window"><Setter Property="Background" Value="{DynamicResource Bg}"/><Setter Property="FontFamily" Value="Segoe UI"/></Style>
-      <Style TargetType="UserControl"><Setter Property="Background" Value="{DynamicResource Bg}"/></Style>
+      
       <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Style>
       <Style TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
@@ -41,11 +40,24 @@
         <Setter Property="Background" Value="{DynamicResource Bg}"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
       </Style>
       <Style TargetType="TabItem">
-        <Setter Property="Padding" Value="14,7"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
-        <Style.Triggers>
-          <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
-        </Style.Triggers>
+        <Setter Property="Padding" Value="16,8"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TabItem">
+              <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Border}" BorderThickness="1,1,1,0" CornerRadius="6,6,0,0" Margin="0,0,2,0" Padding="{TemplateBinding Padding}">
+                <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Primary}"/><Setter Property="Foreground" Value="{DynamicResource OnPrimary}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
       </Style>
+      <!-- Les listes déroulantes et sélecteurs de date gardent un fond clair : texte foncé toujours lisible, même en thème sombre -->
+      <Style TargetType="ComboBox"><Setter Property="Foreground" Value="#1B2420"/><Setter Property="Background" Value="#FFFFFF"/></Style>
+      <Style TargetType="DatePicker"><Setter Property="Foreground" Value="#1B2420"/><Setter Property="Background" Value="#FFFFFF"/></Style>
 
       <Style TargetType="DataGrid">
         <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>

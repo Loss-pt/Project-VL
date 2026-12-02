@@ -29,6 +29,7 @@ public sealed class SpaceView : UserControl, IDisposable
 
     public SpaceView(Space space, SpaceStore store, AppSettings settings)
     {
+        SetResourceReference(BackgroundProperty, "Bg");
         _space = space; _settings = settings; _db = store.Open(space);
         _db.Vehicles.Load(); _db.Owners.Load(); _db.Documents.Load(); _db.Plans.Load();
         _db.Interventions.Load(); _db.FuelEntries.Load(); _db.Breakdowns.Load();
@@ -104,7 +105,7 @@ public sealed class SpaceView : UserControl, IDisposable
         {
             case Space.Game:
                 cats = new[] { VehicleCategory.UrbanBus, VehicleCategory.ArticulatedBus, VehicleCategory.Midibus, VehicleCategory.Coach, VehicleCategory.ServiceVehicle, VehicleCategory.Other }; def = VehicleCategory.UrbanBus;
-                cols.AddRange(new DataGridColumn[] { Text("Nom", "Name", 160), Text("Marque", "Brand", 110), Text("Modèle", "Model", 120), Combo("Catégorie", "Category", Items(cats, c => c.Fr())),
+                cols.AddRange(new DataGridColumn[] { Combo("Catégorie", "Category", Items(cats, c => c.Fr())), Suggest("Marque", "Brand", false, 150), Suggest("Modèle", "Model", true, 170),
                     Text("Prix d'achat", "PurchasePrice", 100), Date("Date d'achat", "PurchaseDate"), Text("Usure %", "Wear", 70), Text("Confort %", "Comfort", 80), Text("Places", "SeatsSitting", 70),
                     Combo("Statut", "Status", Items(Vals<VehicleStatus>(), s => s.Fr())), Text("Notes", "Notes", 200) });
                 break;
@@ -117,7 +118,7 @@ public sealed class SpaceView : UserControl, IDisposable
                 break;
             default:
                 cats = new[] { VehicleCategory.UrbanBus, VehicleCategory.ArticulatedBus, VehicleCategory.Midibus, VehicleCategory.Coach, VehicleCategory.ServiceVehicle }; def = VehicleCategory.UrbanBus;
-                cols.AddRange(new DataGridColumn[] { Text("N° parc", "FleetNumber", 70), Text("Nom", "Name", 140), Combo("Catégorie", "Category", Items(cats, c => c.Fr())), Text("Marque", "Brand", 100), Text("Modèle", "Model", 110),
+                cols.AddRange(new DataGridColumn[] { Text("N° parc", "FleetNumber", 70), Combo("Catégorie", "Category", Items(cats, c => c.Fr())), Suggest("Marque", "Brand", false, 150), Suggest("Modèle", "Model", true, 170),
                     Text("Immatriculation", "Plate", 110), Text("VIN", "Vin", 130), Text("Année", "Year", 60), Text("Km", "Mileage", 80), Combo("Énergie", "Energy", Items(Vals<EnergyType>(), e => e.Fr())),
                     Text("Assises", "SeatsSitting", 65), Text("Debout", "SeatsStanding", 65), Text("Norme Euro", "EuroNorm", 80), Combo("Statut", "Status", Items(Vals<VehicleStatus>(), s => s.Fr())) });
                 break;
@@ -146,6 +147,47 @@ public sealed class SpaceView : UserControl, IDisposable
         Header = header, Width = width,
         Binding = new Binding(path) { TargetNullValue = "", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus, ValidatesOnExceptions = true }
     };
+
+
+    // ---------- Marque / Modèle : liste de propositions + saisie libre ----------
+    sealed class BrandsConverter : IValueConverter
+    {
+        public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c) => VehicleCatalog.Brands(v is VehicleCategory cat ? cat : VehicleCategory.Other);
+        public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
+    }
+
+    sealed class ModelsConverter : IMultiValueConverter
+    {
+        public object Convert(object[] v, Type t, object p, System.Globalization.CultureInfo c) =>
+            VehicleCatalog.Models(v.Length > 1 && v[1] is VehicleCategory cat ? cat : VehicleCategory.Other, v.Length > 0 ? v[0] as string : null);
+        public object[] ConvertBack(object v, Type[] t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
+    }
+
+    /// <summary>Colonne avec liste déroulante éditable : on choisit dans le catalogue (la frappe filtre par préfixe) ou on tape librement.</summary>
+    static DataGridTemplateColumn Suggest(string header, string path, bool models, double width)
+    {
+        var read = new FrameworkElementFactory(typeof(TextBlock));
+        read.SetBinding(TextBlock.TextProperty, new Binding(path));
+        read.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 6, 0));
+        read.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+
+        var edit = new FrameworkElementFactory(typeof(ComboBox));
+        edit.SetValue(ComboBox.IsEditableProperty, true);
+        edit.SetValue(ComboBox.IsTextSearchEnabledProperty, true);
+        edit.SetBinding(ComboBox.TextProperty, new Binding(path) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
+        if (models)
+        {
+            var mb = new MultiBinding { Converter = new ModelsConverter() };
+            mb.Bindings.Add(new Binding("Brand")); mb.Bindings.Add(new Binding("Category"));
+            edit.SetBinding(ItemsControl.ItemsSourceProperty, mb);
+        }
+        else edit.SetBinding(ItemsControl.ItemsSourceProperty, new Binding("Category") { Converter = new BrandsConverter() });
+        edit.AddHandler(FrameworkElement.LoadedEvent, new RoutedEventHandler((s, e) =>
+        {
+            if (s is ComboBox cb) { cb.Focus(); cb.IsDropDownOpen = true; }
+        }));
+        return new DataGridTemplateColumn { Header = header, Width = width, CellTemplate = new DataTemplate { VisualTree = read }, CellEditingTemplate = new DataTemplate { VisualTree = edit } };
+    }
 
     static DataGridComboBoxColumn Combo(string header, string path, List<EnumItem> items) => new()
     {

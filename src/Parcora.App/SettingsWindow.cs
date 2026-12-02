@@ -10,6 +10,7 @@ public sealed class SettingsWindow : Window
 
     public SettingsWindow()
     {
+        SetResourceReference(BackgroundProperty, "Bg"); FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
         Title = "Paramètres"; Width = 560; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var s = App.Settings;
         _days.Text = s.WarnDays.ToString(); _km.Text = s.WarnKm.ToString(); _folder.Text = App.BackupFolder(); _auto.IsChecked = s.AutoBackup;

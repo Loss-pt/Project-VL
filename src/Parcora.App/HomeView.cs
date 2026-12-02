@@ -15,6 +15,7 @@ public sealed class HomeView : UserControl, IDisposable
 
     public HomeView()
     {
+        SetResourceReference(BackgroundProperty, "Bg");
         var root = new StackPanel { Margin = new Thickness(32, 24, 32, 24) };
         root.Children.Add(new TextBlock { Text = "Bienvenue", FontSize = 28, FontWeight = FontWeights.Bold });
         root.Children.Add(new TextBlock { Text = "Choisissez un espace de gestion.", Foreground = (Brush)Application.Current.Resources["Muted"], Margin = new Thickness(0, 2, 0, 0) });

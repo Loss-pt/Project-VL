@@ -102,3 +102,29 @@ public class ImportAndSettingsTests
         Directory.Delete(dir, true);
     }
 }
+
+public class CatalogTests
+{
+    [Fact]
+    public void BrandsAndModelsDependOnCategory()
+    {
+        var urban = Parcora.Core.Services.VehicleCatalog.Brands(Parcora.Core.Models.VehicleCategory.UrbanBus);
+        Assert.Contains("Heuliez Bus", urban); Assert.Contains("Mercedes-Benz", urban); Assert.DoesNotContain("Sunsundegui", urban);
+        var coach = Parcora.Core.Services.VehicleCatalog.Brands(Parcora.Core.Models.VehicleCategory.Coach);
+        Assert.Contains("Setra", coach); Assert.DoesNotContain("Heuliez Bus", coach);
+        Assert.Contains("Citaro", Parcora.Core.Services.VehicleCatalog.Models(Parcora.Core.Models.VehicleCategory.UrbanBus, "mercedes-benz"));
+        Assert.Contains("Tourismo", Parcora.Core.Services.VehicleCatalog.Models(Parcora.Core.Models.VehicleCategory.Coach, "Mercedes-Benz"));
+        Assert.Contains("Master", Parcora.Core.Services.VehicleCatalog.Models(Parcora.Core.Models.VehicleCategory.ServiceVehicle, "Renault"));
+        Assert.Empty(Parcora.Core.Services.VehicleCatalog.Models(Parcora.Core.Models.VehicleCategory.Coach, "Inconnue"));
+        Assert.All(new[] { Parcora.Core.Models.VehicleCategory.UrbanBus, Parcora.Core.Models.VehicleCategory.ArticulatedBus, Parcora.Core.Models.VehicleCategory.Midibus, Parcora.Core.Models.VehicleCategory.Coach, Parcora.Core.Models.VehicleCategory.ServiceVehicle },
+            c => Assert.NotEmpty(Parcora.Core.Services.VehicleCatalog.Brands(c)));
+    }
+
+    [Fact]
+    public void DisplayWorksWithoutName()
+    {
+        var v = new Parcora.Core.Models.Vehicle { FleetNumber = "214", Brand = "Heuliez Bus", Model = "GX 337", Plate = "AB-123-CD" };
+        Assert.Equal("214 - Heuliez Bus GX 337 (AB-123-CD)", v.Display);
+        Assert.Equal("Véhicule 0", new Parcora.Core.Models.Vehicle().Display);
+    }
+}

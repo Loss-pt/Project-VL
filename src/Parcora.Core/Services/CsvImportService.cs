@@ -66,9 +66,10 @@ public static class CsvImportService
             var r = rows[n]; var line = n + 1;
             var name = Get(r, "nom", "name", "vehicule");
             var plate = Get(r, "immatriculation", "plaque", "immat");
-            if (name == null && plate == null) { errors.Add($"Ligne {line} : ni nom ni immatriculation, ignorée."); continue; }
-            var v = new Vehicle { Name = name ?? plate!, Plate = plate, Category = defaultCategory,
-                Brand = Get(r, "marque"), Model = Get(r, "modele"), Vin = Get(r, "vin"), FleetNumber = Get(r, "numero", "nparc", "numeroparc", "parc"), Notes = Get(r, "notes", "remarques") };
+            var brand = Get(r, "marque"); var model = Get(r, "modele");
+            if (name == null && plate == null && brand == null && model == null) { errors.Add($"Ligne {line} : ni marque, modèle, nom ni immatriculation, ignorée."); continue; }
+            var v = new Vehicle { Name = name ?? "", Plate = plate, Category = defaultCategory,
+                Brand = brand, Model = model, Vin = Get(r, "vin"), FleetNumber = Get(r, "numero", "nparc", "numeroparc", "parc"), Notes = Get(r, "notes", "remarques") };
             var y = Get(r, "annee"); if (y != null) { if (int.TryParse(y, out var yy)) v.Year = yy; else errors.Add($"Ligne {line} : année invalide « {y} »."); }
             var km = Get(r, "km", "kilometrage"); if (km != null) { if (int.TryParse(km.Replace(" ", ""), out var kk)) v.Mileage = kk; else errors.Add($"Ligne {line} : kilométrage invalide « {km} »."); }
             var cat = Get(r, "categorie", "type"); if (cat != null) { var c = ParseEnum<VehicleCategory>(cat, x => x.Fr()); if (c.HasValue) v.Category = c.Value; else errors.Add($"Ligne {line} : catégorie inconnue « {cat} »."); }
