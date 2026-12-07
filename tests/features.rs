@@ -314,3 +314,13 @@ fn transport_manager_browser_folder_import() {
     assert!(r.errors.iter().any(|e| e.contains("interrompue")), "marqueur de fin absent : {:?}", r.errors);
     assert_eq!(r.errors.iter().filter(|e| e.contains("fiche non récupérée")).count(), 38);
 }
+
+#[test]
+fn transport_manager_fiche_option_non() {
+    let html = String::from_utf8_lossy(&std::fs::read("tests/data/tm_fiche_051E.htm").unwrap()).to_string();
+    let html = html.replace(r#"<li>Agenouillement :  <img alt="Agenouillement" src="https://transport-manager.net/assets/img/opt/agenouillement.png" width="20" /><br> </li>"#, "<li>Agenouillement : Non</li>");
+    let mut v = Vehicle::default();
+    assert_eq!(parcora::tm_page::apply_fiche(&mut v, &html), None);
+    assert_eq!(v.options.get("agenouillement").map(|s| s.as_str()), Some("Non"));
+    assert_eq!(v.options.get("ufr").map(|s| s.as_str()), Some("Oui"));
+}
