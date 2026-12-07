@@ -2,6 +2,9 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.12.2 - 7 décembre 2026
+- Options d'usine : le champ « Portes » propose maintenant 2, 3 ou 4 portes, électriques ou pneumatiques.
+
 ## 0.12.1 - 7 décembre 2026
 - Transport Manager : dans l'assistant d'ajout, la catégorie ne propose plus que des types de bus (bus urbain, articulé, midibus, autocar) ; plus de véhicule de service ni d'« Autre ».
 

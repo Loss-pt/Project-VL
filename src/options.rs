@@ -26,7 +26,7 @@ pub const SECTIONS: &[Section] = &[
         Field { key: "ufr", label: "Emplacement UFR", kind: Kind::Single(OUI_NON) },
         Field { key: "plateforme", label: "Plateforme rétractable", kind: Kind::Single(&["Non", "Manuelle", "Électrique"]) },
         Field { key: "clim", label: "Climatisation", kind: Kind::Single(&["Non", "Climatisation", "Climatisation chauffeur", "Ventilation renforcée"]) },
-        Field { key: "portes_type", label: "Portes", kind: Kind::Single(&["2 portes pneumatiques"]) },
+        Field { key: "portes_type", label: "Portes", kind: Kind::Single(&["2 portes électriques", "2 portes pneumatiques", "3 portes électriques", "3 portes pneumatiques", "4 portes électriques", "4 portes pneumatiques"]) },
         Field { key: "precablage", label: "Pré câblage self-service", kind: Kind::Single(OUI_NON) },
         Field { key: "vitre_anti", label: "Vitre anti-agression", kind: Kind::Single(OUI_NON) },
         Field { key: "vitres_teintees", label: "Vitres teintées", kind: Kind::Single(OUI_NON) },
