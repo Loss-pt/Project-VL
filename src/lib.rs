@@ -10,6 +10,7 @@ pub mod db;
 pub mod excel;
 pub mod models;
 pub mod options;
+pub mod personal_catalog;
 pub mod pdf;
 pub mod preview;
 pub mod reminders;

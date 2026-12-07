@@ -52,6 +52,7 @@ pub struct SpaceView {
     tab_at: Instant,
     options_for: Option<(usize, usize)>,
     preview: Option<DocPreview>,
+    wizard: Option<super::wizard::VehicleWizard>,
 }
 
 /// Aperçu d'une pièce jointe (PDF ou image) affiché sous le tableau des documents.
@@ -79,7 +80,7 @@ impl SpaceView {
         let mut data = db::load_all(&conn)?;
         // Véhicules personnels : les interventions existantes sont regroupées dans le plan d'entretien
         let migrated = if space == Space::Personal { data.merge_interventions_into_plans() } else { 0 };
-        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None };
+        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
         if migrated > 0 { if view.save() { view.status = format!("{migrated} intervention(s) regroupée(s) dans le plan d'entretien."); } }
         Ok(view)
     }
@@ -157,6 +158,19 @@ impl SpaceView {
         self.import_window(ctx);
         self.options_window(ctx);
         self.preview_window(ctx);
+        if let Some(w) = self.wizard.as_mut() {
+            match w.show(ctx, &pal) {
+                super::wizard::Outcome::Open => {}
+                super::wizard::Outcome::Cancel => self.wizard = None,
+                super::wizard::Outcome::Done(v) => {
+                    let label = v.display();
+                    self.data.vehicles.insert(0, *v);
+                    self.wizard = None;
+                    self.tab = Tab::Vehicles; self.search.clear();
+                    if self.save() { self.status = format!("Véhicule ajouté : {label}"); }
+                }
+            }
+        }
         event
     }
 
@@ -372,6 +386,7 @@ impl SpaceView {
                     _ => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
                 }),
         }
+        if ui.data_mut(|d| d.remove_temp::<bool>(Id::new("wizard-request"))).unwrap_or(false) { self.wizard = Some(super::wizard::VehicleWizard::new(self.data_folder.clone())); }
         if let Some(oid) = open_options {
             let n = self.data.vehicles.len();
             self.options_for = (0..n).find(|&i| Id::new(("veh-game", i, 7usize)) == oid).map(|i| (i, n));
@@ -719,7 +734,10 @@ fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec
     search: &mut String, matches: impl Fn(&T, &str) -> bool, mut cell: impl FnMut(&mut Ui, Id, usize, &mut T)) {
     let pending_id = Id::new((id, "pending-delete"));
     ui.horizontal(|ui| {
-        if ui.button(format!("+ {add_label}")).clicked() { rows.insert(0, new_row()); search.clear(); }
+        if ui.button(format!("+ {add_label}")).clicked() {
+            // Véhicules personnels : l'ajout passe par l'assistant plein écran
+            if id == "veh-perso" { ui.data_mut(|d| d.insert_temp(Id::new("wizard-request"), true)); } else { rows.insert(0, new_row()); search.clear(); }
+        }
         ui.add(egui::TextEdit::singleline(search).hint_text("Rechercher…").desired_width(220.0));
         if !search.is_empty() && ui.small_button("×").on_hover_text("Effacer la recherche").clicked() { search.clear(); }
     });

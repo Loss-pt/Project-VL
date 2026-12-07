@@ -4,6 +4,7 @@ pub mod space_view;
 pub mod system;
 pub mod theme;
 pub mod widgets;
+pub mod wizard;
 
 use crate::alerts::{self, Alert, AlertLevel};
 use crate::backup;
