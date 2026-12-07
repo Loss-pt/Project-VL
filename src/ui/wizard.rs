@@ -32,7 +32,7 @@ pub struct VehicleWizard {
     search: String,
     kind: Option<VehicleCategory>,
     error: Option<String>,
-    logos: HashMap<String, Option<Arc<[u8]>>>,
+    logos: HashMap<String, Option<egui::load::Bytes>>,
     folder: PathBuf,
     started: std::time::Instant,
 }
@@ -61,12 +61,16 @@ impl VehicleWizard {
             search: String::new(), kind: None, error: None, logos: HashMap::new(), folder: data_folder, started: std::time::Instant::now() }
     }
 
-    /// Logo de marque : fichier `logos-marques/<marque>.png` du dossier de données s'il existe, sinon monogramme coloré.
-    fn logo(&mut self, brand: &str) -> Option<Arc<[u8]>> {
+    /// Logo de marque : fichier `logos-marques/<marque>.png` du dossier de données s'il existe (prioritaire),
+    /// sinon logo embarqué, sinon monogramme coloré.
+    fn logo(&mut self, brand: &str) -> Option<egui::load::Bytes> {
         let key = slug(brand);
         if let Some(v) = self.logos.get(&key) { return v.clone(); }
         let path = self.folder.join("logos-marques").join(format!("{key}.png"));
-        let bytes = std::fs::read(path).ok().map(|b| Arc::from(b.into_boxed_slice()));
+        let bytes = match std::fs::read(path) {
+            Ok(b) => Some(egui::load::Bytes::Shared(Arc::from(b.into_boxed_slice()))),
+            Err(_) => crate::logos_data::logo_bytes(&key).map(egui::load::Bytes::Static),
+        };
         self.logos.insert(key, bytes.clone());
         bytes
     }
@@ -74,7 +78,7 @@ impl VehicleWizard {
     fn draw_logo(&mut self, ui: &mut Ui, brand: &str, size: f32) {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
         match self.logo(brand) {
-            Some(bytes) => { egui::Image::from_bytes(format!("bytes://marque-{}", slug(brand)), egui::load::Bytes::Shared(bytes)).fit_to_exact_size(Vec2::splat(size)).paint_at(ui, rect); }
+            Some(bytes) => { egui::Image::from_bytes(format!("bytes://marque-{}", slug(brand)), bytes).fit_to_exact_size(Vec2::splat(size)).paint_at(ui, rect); }
             None => {
                 ui.painter().circle_filled(rect.center(), size / 2.0, monogram_color(brand));
                 ui.painter().text(rect.center(), Align2::CENTER_CENTER, initials(brand), FontId::proportional(size * 0.38), Color32::WHITE);
@@ -202,9 +206,9 @@ impl VehicleWizard {
             for b in &brands {
                 let selected = self.brand.as_deref() == Some(*b);
                 let (rect, resp) = Self::card(ui, pal, egui::vec2(128.0, 112.0), selected);
-                let logo_rect = egui::Rect::from_center_size(rect.center() - egui::vec2(0.0, 12.0), Vec2::splat(56.0));
+                let logo_rect = egui::Rect::from_center_size(rect.center() - egui::vec2(0.0, 12.0), Vec2::splat(64.0));
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(logo_rect));
-                self.draw_logo(&mut child, b, 56.0);
+                self.draw_logo(&mut child, b, 64.0);
                 ui.painter().text(egui::pos2(rect.center().x, rect.bottom() - 16.0), Align2::CENTER_CENTER, *b, FontId::proportional(14.0), pal.text);
                 if resp.clicked() { picked = Some(b.to_string()); }
             }

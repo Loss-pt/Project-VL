@@ -1,0 +1,225 @@
+# Catalogue des marques et modèles (Véhicules personnels).
+# @Marque, puis des lignes "C:" (voitures), "M:" (motos et scooters), "V:" (utilitaires) listant les modèles séparés par des virgules.
+@Abarth
+C: 500, 595, 695, 124 Spider, 500e, Punto Evo, Grande Punto
+@Aixam
+C: City, Crossline, Coupé, GTO, Minauto, Scouty, Crossover, e-City, e-Coupé
+@Alfa Romeo
+C: 145, 146, 147, 155, 156, 159, 164, 166, 4C, 8C, Brera, Giulia, Giulietta, GT, GTV, Junior, MiTo, Spider, Stelvio, Tonale
+@Alpine
+C: A110, A290, A310, A390, GTA
+@Aprilia
+M: RS 50, RS 125, RS 660, RS 457, RSV4, RSV4 Factory, Tuono 125, Tuono 660, Tuono V4, SR 50, SR GT 125, SR GT 200, SR Motard, SX 50, SX 125, RX 50, RX 125, Tuareg 660, Shiver 750, Dorsoduro 750, Dorsoduro 1200, Caponord 1200, Mana 850, Atlantic 125, Atlantic 300, Scarabeo 50, Scarabeo 125, Scarabeo 200, Scarabeo 300, Sportcity One 125, Sportcity Cube 300, SXV 450, RXV 450
+@Aston Martin
+C: DB11, DB12, DBS, DBX, Rapide, Vantage, Vanquish, Valkyrie, Virage
+@Audi
+C: A1, A2, A3, A3 Sportback, A4, A4 Allroad, A4 Avant, A5, A5 Sportback, A6, A6 Allroad, A6 Avant, A7, A8, e-tron, e-tron GT, Q2, Q3, Q3 Sportback, Q4 e-tron, Q4 Sportback e-tron, Q5, Q5 Sportback, Q6 e-tron, Q7, Q8, Q8 e-tron, R8, RS3, RS4, RS5, RS6, RS7, RS Q3, RS Q8, S1, S3, S4, S5, S6, S7, S8, SQ5, SQ7, SQ8, TT, TT RS, TTS
+@Benelli
+M: TNT 125, TNT 300, TNT 600, TRK 502, TRK 502 X, TRK 702, 302 S, 502 C, Leoncino 500, Leoncino 800, Imperiale 400, BN 125, Zafferano 250, Naked 125, Leoncino 250
+@Bentley
+C: Arnage, Azure, Bentayga, Continental GT, Continental GTC, Flying Spur, Mulsanne
+@Beta
+M: RR 50, RR 125, RR 300, RR 350, RR 390, RR 430, RR 480, RR 498, Alp 4.0, Xtrainer, EVO 80, RR Racing
+@BMW
+C: Série 1, Série 2, Série 2 Active Tourer, Série 2 Gran Coupé, Série 3, Série 3 Touring, Série 4, Série 4 Gran Coupé, Série 5, Série 5 Touring, Série 6, Série 7, Série 8, X1, X2, X3, X4, X5, X6, X7, XM, Z3, Z4, i3, i4, i5, i7, iX, iX1, iX2, iX3, M2, M3, M4, M5, M8, 114i, 116d, 118d, 120d, 316d, 318d, 320d, 330e, 520d, 530e
+M: C 400 GT, C 400 X, C 650 GT, C 650 Sport, CE 02, CE 04, F 650 GS, F 700 GS, F 750 GS, F 800 GS, F 800 R, F 800 S, F 800 ST, F 850 GS, F 850 GS Adventure, F 900 R, F 900 XR, G 310 GS, G 310 R, K 1200 R, K 1200 S, K 1300 R, K 1300 S, K 1600 B, K 1600 GT, K 1600 GTL, M 1000 R, M 1000 RR, M 1000 XR, R 1200 GS, R 1200 GS Adventure, R 1200 R, R 1200 RT, R 1250 GS, R 1250 GS Adventure, R 1250 R, R 1250 RS, R 1250 RT, R 1300 GS, R 12, R 12 nineT, R 18, R 18 Classic, R nineT, R nineT Pure, R nineT Scrambler, R nineT Urban G/S, S 1000 R, S 1000 RR, S 1000 XR
+V: Série 2 Active Tourer Van
+@Brixton
+M: Cromwell 125, Cromwell 1200, Crossfire 125, Crossfire 500, Crossfire 500 XC, Rayburn 125, Glanville 125, Storr 500, Felsberg 125, Felsberg 1200, Sunray 125
+@BYD
+C: Atto 2, Atto 3, Dolphin, Dolphin Surf, Han, Seagull, Seal, Seal U, Sealion 7, Tang
+@Cadillac
+C: ATS, CTS, Escalade, Lyriq, SRX, XT4, XT5, XT6
+@CFMoto
+M: 125 NK, 250 NK, 300 NK, 450 SR, 450 MT, 450 CL-C, 650 NK, 650 MT, 650 GT, 700 CL-X, 700 MT, 800 MT, 800 NK, 800 SR-S, 450 NK, 675 SR-R, Papio, 125 CL-X, 300 CL-X
+@Chevrolet
+C: Aveo, Camaro, Captiva, Corvette, Cruze, Epica, Kalos, Lacetti, Matiz, Orlando, Spark, Trax, Tahoe, Silverado, Bolt
+@Chrysler
+C: 300C, Crossfire, Grand Voyager, PT Cruiser, Sebring, Voyager, Pacifica
+@Citroën
+C: 2CV, AX, Ami, Berlingo, BX, C-Crosser, C-Élysée, C-Zero, C1, C2, C3, C3 Aircross, C3 Picasso, C3 Pluriel, C4, C4 Aircross, C4 Cactus, C4 Grand Picasso, C4 Picasso, C4 X, C5, C5 Aircross, C5 X, C6, C8, DS3, DS4, DS5, Évasion, Jumpy Spacetourer, Nemo, Saxo, SpaceTourer, Visa, Xantia, Xsara, Xsara Picasso, XM, ZX, ë-C3, ë-C4, ë-Berlingo, Grand C4 Spacetourer, DS
+V: Berlingo Van, C15, C25, Dispatch, Jumper, Jumpy, Nemo Fourgon, Relay, ë-Berlingo Van, ë-Jumpy, ë-Jumper, ë-Dispatch, Berlingo Multispace
+@Cupra
+C: Ateca, Born, Formentor, Leon, Leon Sportstourer, Tavascan, Terramar, Raval
+@Dacia
+C: Bigster, Dokker, Duster, Jogger, Lodgy, Logan, Logan MCV, Sandero, Sandero Stepway, Solenza, Spring, Spring Electric, Duster Mild Hybrid
+V: Dokker Van, Logan Van, Express Van, Duster Pick-up, Spring Cargo
+@Daihatsu
+C: Charade, Copen, Cuore, Materia, Sirion, Terios, Trevis, YRV, Gran Move
+@Derbi
+M: Senda 50, Senda DRD, GPR 50, GPR 125, Variant, Mulhacen 125, Terra 125, Atlantis, Boulevard 50, Cross City 125
+@Dodge
+C: Avenger, Caliber, Challenger, Charger, Journey, Nitro, Viper, Durango, RAM 1500
+@DS Automobiles
+C: DS 3, DS 3 Crossback, DS 4, DS 4 Crossback, DS 5, DS 7, DS 7 Crossback, DS 9, N°8, N°4
+@Ducati
+M: 748, 749, 848, 899 Panigale, 916, 996, 998, 999, 1098, 1199 Panigale, 1299 Panigale, Desert X, DesertX, Diavel, Diavel V4, Hypermotard 698, Hypermotard 796, Hypermotard 821, Hypermotard 939, Hypermotard 950, Hyperstrada, Monster, Monster 696, Monster 796, Monster 821, Monster 937, Monster 1100, Monster 1200, Multistrada 950, Multistrada 1200, Multistrada 1260, Multistrada V2, Multistrada V4, Multistrada V4 Rally, Panigale V2, Panigale V4, Panigale V4 S, Paul Smart, Scrambler 800, Scrambler 1100, Scrambler Icon, Scrambler Full Throttle, Scrambler Nightshift, Scrambler Urban Motard, Scrambler Desert Sled, SportClassic, Streetfighter V2, Streetfighter V4, Supersport 939, Supersport 950, XDiavel
+@Ferrari
+C: 296 GTB, 296 GTS, 360 Modena, 430 Scuderia, 458 Italia, 458 Spider, 488 GTB, 488 Pista, 499P, 512 TR, 550 Maranello, 575M, 599 GTB, 612 Scaglietti, 812 Superfast, 812 GTS, California, California T, Daytona SP3, F8 Tributo, F8 Spider, F12 Berlinetta, FF, GTC4Lusso, LaFerrari, Portofino, Purosangue, Roma, SF90 Stradale, SF90 Spider, Testarossa, 12Cilindri
+@Fiat
+C: 124 Spider, 500, 500 e, 500C, 500L, 500X, 600, 600e, Barchetta, Brava, Bravo, Coupé, Croma, Doblò, Fiorino Combi, Freemont, Grande Panda, Grande Punto, Idea, Linea, Marea, Multipla, Panda, Panda Cross, Pulse, Punto, Punto Evo, Qubo, Sedici, Seicento, Stilo, Strada, Tipo, Ulysse, Uno, Cinquecento
+V: Doblò Cargo, Ducato, E-Ducato, E-Scudo, E-Doblò, Fiorino, Scudo, Talento, Qubo Cargo, Strada Pick-up, Fullback, Panda Van, Ducato Maxi
+@Fantic
+M: Caballero 125, Caballero 500, Caballero Scrambler, Caballero Rally, XEF 125, XMF 125, XE 125, XX 125, Issimo 125, Motard 125, Enduro 125, TT 125
+@Ford
+C: B-Max, C-Max, Capri, EcoSport, Edge, Escort, Explorer, Fiesta, Focus, Focus C-Max, Fusion, Galaxy, Grand C-Max, Ka, Ka+, Kuga, Mondeo, Mustang, Mustang Mach-E, Orion, Probe, Puma, Puma Gen-E, Puma ST, S-Max, Scorpio, Sierra, Streetka, Tourneo, Tourneo Connect, Tourneo Courier, Tourneo Custom, Capri EV, Explorer EV, Bronco, Fiesta ST, Focus ST, Focus RS, Raptor
+V: E-Transit, E-Transit Courier, E-Transit Custom, Ranger, Transit, Transit Connect, Transit Courier, Transit Custom, Transit Courier Van, Transit Bus, Courier, Ranger Raptor, F-150, Transit 2T, Transit 3T5
+@Genesis
+C: G70, G80, G90, GV60, GV70, GV80
+@Gas Gas
+M: EC 125, EC 250, EC 300, EC 350F, EX 250, EX 300, EX 350, MC 125, MC 250, MC 350F, MC 450F, ES 700, ES 900, SM 700, TXT Racing, TXT Pro, Contact, Pampera
+@Harley-Davidson
+M: 1200 Custom, 883 Roadster, Breakout, Cross Bones, CVO Road Glide, CVO Street Glide, Electra Glide, Fat Bob, Fat Boy, Forty-Eight, Freewheeler, Heritage Classic, Iron 883, Iron 1200, Low Rider, Low Rider S, Low Rider ST, LiveWire One, Nightster, Nightster Special, Pan America 1250, Pan America 1250 Special, Road Glide, Road King, Softail Slim, Softail Standard, Sport Glide, Sportster 883, Sportster 1200, Sportster S, Street 500, Street 750, Street Bob, Street Glide, Street Glide Special, Tri Glide, Ultra Limited, V-Rod, Night Rod, Road Glide Special, Road King Special, Super Glide, Wide Glide, X350, X500
+@Honda
+C: Accord, Civic, Civic Type R, CR-V, CR-Z, e, e:Ny1, FR-V, HR-V, Insight, Jazz, Legend, NSX, Prelude, S2000, Stream, ZR-V, Odyssey, Shuttle, City, Integra, Pilot
+M: Africa Twin, Africa Twin Adventure Sports, Dax, Forza 300, Forza 350, Forza 750, CB125R, CB125F, CB300R, CB500F, CB500X, CB650F, CB650R, CB750 Hornet, CB1000R, CB1000 Hornet, CBF 125, CBF 500, CBF 600, CBF 1000, CBR125R, CBR300R, CBR500R, CBR600F, CBR600RR, CBR650F, CBR650R, CBR900RR, CBR954RR, CBR1000RR, CBR1000RR-R Fireblade, CBR1100XX Super Blackbird, CMX500 Rebel, CMX1100 Rebel, Crosstourer, CRF 250 L, CRF 250 Rally, CRF 300 L, CRF 450 L, CRF 450 R, CRF 1000 L, CRF 1100 L, CTX, Deauville, Dylan, Dominator, Forza, Goldwing, GL1800 Gold Wing, Hornet 600, Hornet 900, Integra 750, Monkey, NC700S, NC700X, NC750S, NC750X, NT1100, NSS 350, PCX 125, PCX 125 Hybrid, PS 125i, Rebel, SH 50, SH 125, SH 150, SH 300, SH Mode 125, SH Scoopy, Shadow 750, Silver Wing, ST1300 Pan European, Super Cub, SW-T 400, SW-T 600, Transalp 600, Transalp 650, Transalp 700, Transalp 750, Varadero 125, Varadero 1000, VFR 800, VFR 800X Crossrunner, VFR 1200, VT 750 Shadow, VTR 1000 Firestorm, X-ADV, XL 125 V Varadero, XL 700 V Transalp, XL 1000 V Varadero, XR 125 L, XR 650 L, XRV 750 Africa Twin, Zoomer, Vision 110, Lead 125, CB 500 Hornet, WN7, ADV 350, ADV 160, NX 500, XL750 Transalp, Gold Wing Tour
+@Husqvarna
+M: 701 Enduro, 701 Supermoto, FC 250, FC 350, FC 450, FE 250, FE 350, FE 450, FE 501, FS 450, Norden 901, Norden 901 Expedition, Svartpilen 125, Svartpilen 250, Svartpilen 401, Svartpilen 701, TC 125, TC 250, TE 150, TE 250, TE 300, TE 300i, TX 300, Vitpilen 125, Vitpilen 250, Vitpilen 401, Vitpilen 701, Nuda 900, SMR 450, SMS 4, TR 650, Terra, Strada, E-Pilen
+@Hyundai
+C: Accent, Atos, Bayon, Casper, Coupé, Elantra, Getz, Grand Santa Fe, H-1, i10, i20, i20 N, i30, i30 N, i40, iX20, iX35, ix55, Ioniq, Ioniq 5, Ioniq 5 N, Ioniq 6, Ioniq 9, Kona, Kona Electric, Lantra, Matrix, Nexo, Santa Fe, Sonata, Terracan, Trajet, Tucson, Veloster, Inster
+V: H-1 Cargo, H350, Staria, Porter, H100
+@Indian
+M: Chief, Chief Dark Horse, Chieftain, FTR 1200, FTR R Carbon, Challenger, Scout, Scout Bobber, Scout Rogue, Springfield, Roadmaster, Pursuit, Super Chief, 101 Scout
+@Infiniti
+C: EX, FX, G, M, Q30, Q50, Q60, Q70, QX30, QX50, QX70
+@Isuzu
+C: D-Max, Trooper, MU-X
+V: D-Max Double Cab, N-Series, NPR, NQR, NLR, Grafter, F-Series
+@Iveco
+V: Daily, Daily Électrique, Daily Minibus, Eurocargo, Massif, S-Way, Stralis, Trakker, Turbo Daily, Daily 35S, Daily 50C, Daily 70C, eDaily
+@Jaguar
+C: E-Pace, E-Type, F-Pace, F-Type, I-Pace, S-Type, X-Type, XE, XF, XJ, XK, XJ220, XJ6, XJR, XKR, Type 00
+@Jeep
+C: Avenger, Cherokee, Commander, Compass, Gladiator, Grand Cherokee, Patriot, Recon, Renegade, Wagoneer, Wrangler, Wrangler 4xe, Compass 4xe, Renegade 4xe, Grand Cherokee 4xe, Gladiator Rubicon
+@Kawasaki
+M: ER-6F, ER-6N, ER-5, ER-6, Eliminator, Eliminator 450, J125, J300, KLE 500, KLE 650 Versys, KLR 650, KLX 110, KLX 230, KLX 250, KLX 300, KLX 450R, KX 65, KX 85, KX 125, KX 250, KX 450, KX 250F, KX 450F, Ninja 125, Ninja 300, Ninja 400, Ninja 500, Ninja 650, Ninja 1000 SX, Ninja 1000, Ninja ZX-4R, Ninja ZX-4RR, Ninja ZX-6R, Ninja ZX-10R, Ninja ZX-10RR, Ninja ZX-14R, Ninja H2, Ninja H2 SX, Ninja H2R, Ninja e-1, Ninja 7 Hybrid, Versys 300, Versys 650, Versys 1000, Versys 1100, Versys-X 300, Vulcan 650 S, Vulcan 900 Classic, Vulcan 900 Custom, Vulcan 1700, Vulcan S, W175, W650, W800, W230, W 800 Street, Z125, Z300, Z400, Z500, Z650, Z650RS, Z750, Z800, Z900, Z900RS, Z900RS Café, Z900 SE, Z1000, Z1000 SX, Z H2, Z H2 SE, Z7 Hybrid, Z e-1, ZZR 1400, ZZR 1200, ZX-12R, ZX-9R, ZX-7R, ZRX 1200, Zephyr 750, GPZ 500, GPZ 900R, GTR 1400, Concours 14, Z1000R
+@Keeway
+M: RKF 125, RKS 125, RKV 125, K-Light 125, K-Light 250, Superlight 125, Superlight 200, Vieste 125, Vieste 300, Cityblade 125, Hacker 125, Silvermoon 125, Outlook 125, Zahara 125, TX 125, TX 200, X-Ray 50, RY6, F-Act 50, Cruiser 125
+@Kia
+C: Carens, Carnival, Ceed, Ceed SW, Cee'd, EV3, EV4, EV5, EV6, EV9, Magentis, Niro, Niro EV, Niro Hybrid, Niro PHEV, Optima, Picanto, ProCeed, Rio, Sedona, Sorento, Soul, Soul EV, Spectra, Sportage, Stinger, Stonic, Venga, XCeed, K4, Pro_cee'd, Cerato, Shuma, Clarus
+V: PV5, Bongo, K2500, K2700
+@KTM
+M: 125 Duke, 200 Duke, 250 Duke, 390 Duke, 490 Duke, 690 Duke, 690 Enduro R, 690 SMC R, 790 Adventure, 790 Adventure R, 790 Duke, 890 Adventure, 890 Adventure R, 890 Duke, 890 Duke R, 890 SMT, 950 Adventure, 950 Super Enduro, 990 Adventure, 990 Duke, 990 SMT, 990 Super Duke, 1090 Adventure, 1190 Adventure, 1190 RC8, 1290 Adventure, 1290 Adventure R, 1290 Adventure S, 1290 Super Adventure, 1290 Super Duke R, 1290 Super Duke GT, 1390 Super Duke R, 1390 Super Adventure, 1390 Super Adventure S, 125 SX, 150 SX, 250 SX, 250 SX-F, 350 SX-F, 450 SX-F, 125 XC, 125 XC-W, 150 XC-W, 250 EXC, 250 EXC-F, 300 EXC, 300 EXC TPI, 350 EXC-F, 450 EXC-F, 500 EXC-F, 50 SX, 65 SX, 85 SX, RC 125, RC 200, RC 390, RC 8C, 125 EXC, 300 XC-W, Freeride E-XC, 125 Adventure, 390 Adventure, 390 Enduro R, 390 SMC R, Enduro 690
+@Kymco
+M: Agility 50, Agility 125, Agility 200, Agility City 125, Agility Carry 50, Like 50, Like 125, Like 200i, Super 8 50, Super 8 125, Downtown 125, Downtown 350, People 50, People 125, People S 125, People S 200, People GTi 125, People GTi 300, X-Town 125, X-Town 300, Xciting 400, Xciting S 400, Xciting VS 400, Grand Dink 125, Grand Dink 250, Grand Dink 300, Dink Street, Spacer 125, Zing, Cruiser, MXU 300, MXU 550, MXU 700, UXV 700, Maxxer 300, Maxxer 450, K-Pipe 125, CV3, Sky Town 125, Sky Town 150, Venox 250, Visar, Agility 16+, iONEX, Vitality
+@Lamborghini
+C: Aventador, Countach, Diablo, Gallardo, Huracán, Murciélago, Revuelto, Urus, Miura, LM002
+@Lancia
+C: Delta, Flavia, Fulvia, Kappa, Lybra, Musa, Thema, Thesis, Voyager, Y, Ypsilon, Beta, Stratos
+@Land Rover
+C: Defender, Defender 90, Defender 110, Defender 130, Discovery, Discovery 3, Discovery 4, Discovery Sport, Freelander, Freelander 2, Range Rover, Range Rover Evoque, Range Rover Sport, Range Rover Velar, Range Rover Classic, Series III
+V: Defender Hard Top, Defender Utility, Defender 130 Van
+@Lexus
+C: CT, ES, GS, GX, IS, LBX, LC, LFA, LM, LS, LX, NX, RC, RX, RZ, SC, UX, UX 300e, RX 450h, RX 500h, NX 450h+
+@Ligier
+C: Ligier JS 50, JS 50 L, JS 50 Sport, JS 60, JS 50 Club, JS RC, JS Pulse, Ixo, Nova, Optima, Ambra, Be Sun, Myli, JS 53
+@Lotus
+C: Eletre, Elise, Elan, Emeya, Emira, Esprit, Evija, Evora, Exige, Europa
+@Lynk & Co
+C: 01, 02, 03, 05, 06, 08, 09
+@Maserati
+C: 3200 GT, 4200 GT, Ghibli, GranCabrio, GranSport, GranTurismo, GranTurismo Folgore, Grecale, Grecale Folgore, Levante, MC20, MC20 Cielo, Quattroporte, Spyder, Coupé, MCPura
+@Mash
+M: Seventy Five, Seventy Five 125, Two Fifty, Five Hundred, Black Seven 125, Black Seven 250, Black Seven 400, Black Seven 650, Fifty, Scrambler 400, Scrambler 650, Dirt Track 650, Dirt Track 125, X-Ride 125, X-Ride 650, X-Ride Classic 650, Café Racer 400, Café Racer 125, Adventure 400, Adventure 650, Roadster 650
+@Mazda
+C: 2, 3, 5, 6, 323, 626, CX-3, CX-30, CX-5, CX-60, CX-7, CX-80, CX-9, Demio, MX-30, MX-5, MX-5 RF, Premacy, RX-7, RX-8, Tribute, Xedos, Mazda2 Hybrid, MX-3, 929, B-Series, BT-50
+@MBK
+M: Booster, Booster Spirit, Booster Naked, Booster One, Nitro, Ovetto, Stunt, Flame, Mach G, Skyliner, Skycruiser, X-Limit, X-Power, Evolis, Fizz, Spirit, Doodo, Ovetto 50, Rocket, Thunder, Kilibre, Pop, Mach One, Fizz 50, Ovetto 100, Stunt Naked, Booster Next Generation, 51, 88
+@McLaren
+C: 540C, 570S, 600LT, 650S, 675LT, 720S, 750S, 765LT, 12C, Artura, GT, GTS, P1, Senna, Speedtail, MP4-12C, 570GT, 620R, Elva
+@Mercedes-Benz
+C: Classe A, Classe A 45 AMG, Classe B, Classe C, Classe C Break, Classe E, Classe E Break, Classe G, Classe S, Classe V, Classe X, CLA, CLA Shooting Brake, CLK, CLS, EQA, EQB, EQC, EQE, EQE SUV, EQS, EQS SUV, EQV, GLA, GLB, GLC, GLC Coupé, GLE, GLE Coupé, GLK, GLS, SL, SLC, SLK, SLS AMG, AMG GT, AMG GT 4 Portes, CLC, Maybach Classe S, Maybach GLS, ML, R, Vaneo, Viano, Vito Tourer, Citan Tourer, Marco Polo, CLA 45 AMG, G 63 AMG, C 63 AMG, E 63 AMG, SL 63 AMG
+V: Citan, eCitan, eSprinter, eVito, Sprinter, Vito, Vito Fourgon, Sprinter Fourgon, Sprinter Plancher Cabine, Sprinter 3T5, Sprinter 5T, Classe X, Atego, Actros, Arocs, Econic, Unimog, Vario, Sprinter Mixto, Sprinter Combi, V-Klasse Pro, Classe V
+@MG
+C: 3, 4, 4 EV, 5, 5 EV, 6, HS, MG ZS, ZS EV, Marvel R, Cyberster, TF, ZR, ZT, ZS, MG B, MGF, S5 EV, EHS, MG 3 Hybrid+
+V: Maxus eDeliver 3, Maxus eDeliver 9
+@Mini
+C: Aceman, Cabrio, Clubman, Cooper, Cooper S, Countryman, John Cooper Works, Mini Electric, One, Paceman, Roadster, Coupé, Mini 3 portes, Mini 5 portes, Mini Cooper SE, Mini Seven, Mini Clubvan
+@Mitsubishi
+C: ASX, Colt, Eclipse Cross, Galant, Grandis, i-MiEV, L200, Lancer, Lancer Evolution, Mirage, Outlander, Outlander PHEV, Pajero, Pajero Pinin, Pajero Sport, Space Star, Space Wagon, Spirit, 3000 GT, Carisma, Sigma, Colt CZC, Eclipse, Delica, Space Runner, ASX Hybrid, Colt Hybrid
+V: L200 Double Cab, Canter, Fuso Canter, Fuso eCanter, L300, Express
+@Moto Guzzi
+M: 750 Breva, 850 Breva, 1100 Breva, 1200 Sport, 1200 Stelvio, 1400 California, 1400 Eldorado, 1400 Audace, 1400 MGX-21, 1400 Custom, 1400 Bagger, California 1400, California Vintage, Griso 850, Griso 1100, Griso 1200, Nevada 750, Norge 1200, Norge GT 8V, Stelvio 1200, Stelvio NTX, V7, V7 Classic, V7 II, V7 III, V7 Stone, V7 Special, V7 Racer, V7 Stornello, V7 850, V85 TT, V85 TT Travel, V85 TT Guzzidiesel, V9 Bobber, V9 Roamer, V9, V100 Mandello, V100 Mandello S, V100 Mandello Aviazione, Bellagio 940, Quota 1100, Le Mans, Le Mans 1000, California, Centauro, Daytona, Sport 1100, T3 California, Falcone, Nuovo Falcone, Cafe Classic, Calif Special, SP 1000, Ambassador, Eldorado, Stornello
+@Morgan
+C: Aero 8, Plus 4, Plus 6, Plus Four, Plus Six, Super 3, 4/4, Roadster, 3 Wheeler
+@Nissan
+C: 350Z, 370Z, Almera, Ariya, Cube, GT-R, Interstar, Juke, Leaf, Micra, Murano, Navara, Note, NV200, NV250, Pathfinder, Patrol, Pixo, Primastar, Primera, Pulsar, Qashqai, Qashqai+2, Skyline, Sunny, Terrano, Townstar, Tiida, X-Trail, Z, Insignia, Juke Hybrid, Qashqai e-Power, X-Trail e-Power, Navara Double Cab, Silvia, Serena, Skyline GT-R, Elgrand, Bluebird
+V: e-NV200, Interstar, Interstar-e, Kubistar, Navara Pick-up, NP300, NT400 Cabstar, NV200 Van, NV300, NV400, Primastar, Townstar Van, Townstar EV, Cabstar, Atleon, Trade, Vanette, Ambulance, Navara Pick-up Double Cabine
+@Opel
+C: Adam, Agila, Ampera, Ampera-e, Antara, Astra, Astra Sports Tourer, Astra Electric, Cascada, Combo Life, Corsa, Corsa-e, Corsa Electric, Crossland, Crossland X, Frontera, Grandland, Grandland X, GT, Insignia, Insignia Sports Tourer, Karl, Kadett, Manta, Meriva, Mokka, Mokka-e, Mokka Electric, Omega, Rocks-e, Signum, Speedster, Tigra, Vectra, Vivaro Life, Zafira, Zafira Life, Zafira Tourer, Zafira-e Life, Combo
+V: Combo Cargo, Combo-e Cargo, Movano, Movano-e, Vivaro, Vivaro-e, Vivaro Combi, Zafira Life Cargo, Combo Van, Corsa Van, Astra Van, Vivaro Plancher Cabine, Movano Benne
+@Peugeot
+C: 1007, 104, 106, 107, 108, 2008, 205, 206, 206+, 207, 208, 3008, 301, 306, 307, 308, 309, 4007, 4008, 405, 406, 407, 5008, 508, 605, 607, 806, 807, 504, 505, 108 CC, 207 CC, 206 CC, 308 CC, 307 CC, 407 Coupé, 508 SW, 508 PSE, 408, E-208, E-308, E-2008, E-3008, E-5008, E-408, E-Rifter, Bipper Tepee, Expert Tepee, Partner Tepee, Rifter, Traveller, E-Traveller, RCZ, 207 SW, 308 SW, 307 SW, 406 Coupé, 307 Break, 206 SW, iOn, 205 GTI, 205 Rallye, 106 Rallye, 106 S16, 306 GTI, 206 RC, 206 S16, 306 S16, 405 Mi16, 504 Pick-up
+M: Django 50, Django 125, Django 150, E-Ludix, E-Streetzone, Kisbee 50, Kisbee 4T, Looxor 50, Metropolis 400, Metropolis RX, Pulsion 125, Pulsion 125 RS, Satelis 125, Satelis 400, Satelis 500, Speedfight 50, Speedfight 100, Speedfight 125, Speedfight 3, Speedfight 4, Speedfight 4 RS, Tweet 50, Tweet 125, Tweet 200, Tweet Evo, Vivacity 50, Vivacity 125, Vivacity 3, XPS, XR6, XP6, TKR 50, Ludix 50, Ludix 10, Ludix 12, Ludix One, Ludix Blaster, Ludix Snake, Ludix Trend, Ludix Classic, Ludix Elegance, Ludix Quatro, Vclic, Buxy, Elyseo 50, Elyseo 125, Squab, SV 125, SV 50, Trekker
+V: Bipper, Boxer, Expert, E-Boxer, E-Expert, E-Partner, E-Boxer Van, Manager, Partner, Partner Tepee Van, Partner Van, Rifter Van, Expert Van, J5, J7, J9, P4, Boxer Benne, Boxer Plateau, Boxer Plancher Cabine, 207 Van, 208 Van, 308 Van, Rifter Cargo, Boxer 3T5, Boxer Tole, Expert Combi, Expert Compact, Boxer Combi, Partner Origin, Expert 2T, Expert 3T
+@Piaggio
+M: Beverly 125, Beverly 300, Beverly 350, Beverly 400, Beverly 500, Beverly 250, Beverly 200, Beverly S, Carnaby, Fly 50, Fly 125, Fly 150, Liberty 50, Liberty 125, Liberty 150, Liberty 200, Liberty S, MP3 125, MP3 250, MP3 300, MP3 400, MP3 500, MP3 530, MP3 Yourban, MP3 Sport, MP3 Business, Medley 125, Medley 150, Medley S, NRG, NRG Power, Typhoon 50, Typhoon 125, Zip 50, Zip 100, Zip 125, X7, X8, X9, X10, X9 125, X9 250, X9 500, X-Evo, Sfera, Hexagon, Skipper, Free, Porter, Ape 50, Ape 125, Ape TM, Ape Classic
+V: Porter, Porter NP6, Porter Maxxi, Porter Electric, Ape Cross, Ape Classic, Ape Cargo, Quargo, Porter Tipper, Porter Pick-up, Ape Calessino, Ape Plus
+@Polestar
+C: 1, 2, 3, 4, 5, 6, Polestar 7
+@Porsche
+C: 718 Boxster, 718 Cayman, 718 Spyder, 911, 911 Carrera, 911 GT3, 911 GT3 RS, 911 Targa, 911 Turbo, 911 Turbo S, 924, 928, 944, 968, 986 Boxster, 987 Boxster, 987 Cayman, 996, 997, 991, 992, Boxster, Cayenne, Cayenne Coupé, Cayman, Macan, Macan Electric, Panamera, Panamera Sport Turismo, Taycan, Taycan Cross Turismo, Taycan Sport Turismo, Carrera GT, 918 Spyder, Cayenne E-Hybrid, 356, 914, Cayman GT4, Panamera 4S, Cayenne Turbo, Macan GTS, Taycan Turbo, Taycan GTS, 911 Dakar
+@Renault
+C: Alaskan, Arkana, Austral, Avantime, Captur, Clio, Clio Estate, Clio RS, Clio Williams, Duster, Espace, Express, Fluence, Fuego, Grand Scénic, Grand Espace, Kadjar, Kangoo, Kangoo Combi, Kiger, Koleos, Laguna, Laguna Estate, Latitude, Mégane, Mégane Estate, Mégane E-Tech, Mégane RS, Mégane Coupé, Mégane CC, Mégane Grand Tour, Mégane Berline, Modus, Rafale, Safrane, Scénic, Scénic E-Tech, Spider, Symbioz, Talisman, Talisman Estate, Trafic Combi, Trafic Passenger, Twingo, Twingo E-Tech, Twizy, Twingo III, Twingo II, Twingo I, Vel Satis, Wind, Zoé, 4L, 4 E-Tech, 5, 5 E-Tech, 5 Turbo, 6, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 25, 30, Super 5, Clio 5, Clio 4, Clio 3, Clio 2, Clio 1, Captur 2, Captur E-Tech, Arkana E-Tech, Austral E-Tech, Espace E-Tech, Rafale E-Tech, Mégane RS Trophy, Clio V6, Sandero, Logan, Lodgy, Dokker, Wind Gordini, Twingo Gordini, Twingo RS, Twingo Gordini RS, Clio E-Tech, Scénic Conquest, Scénic RX4, Mégane Scénic, Scénic II, Scénic III, Scénic IV, Espace IV, Espace V
+V: Kangoo Express, Kangoo E-Tech, Kangoo Van E-Tech, Master, Master Benne, Master Plancher Cabine, Master Plateau, Master Combi, Master E-Tech, Master Z.E., Master Propulsion, Master Traction, Master 3T5, Master 3T3, Master L2H2, Master L3H2, Master L3H3, Master L4H3, Mascott, Messenger, Midlum, Premium, Trucks C, Trucks D, Trucks E, Trucks K, Trucks T, Maxity, Trafic, Trafic Combi Van, Trafic E-Tech, Trafic Fourgon, Trafic Plancher Cabine, Express Van, Kangoo Z.E., Kangoo Compact, Kangoo Maxi, Kangoo Rapid, Master Cabine Approfondie, Master Châssis Cabine, Master Frigorifique, Master Ambulance, Alaskan Pick-up, Hafe, Express Combi
+@Rieju
+M: MRT 50, MRT 125, MRT 300, Marathon 125, Marathon 200, RS3 50, RS3 125, RR 50, RR 125, Spike 50, Spike 125, Tango 125, Aventura 500, Aventura 700, Century 125, Century 800, GR8, Phoenix, Smart, Blast, MR 50, MR 125, Dr 50, Dr 125, MRT 450, Tango 200, Tango 500
+@Rolls-Royce
+C: Cullinan, Dawn, Ghost, Phantom, Silver Shadow, Silver Spirit, Spectre, Wraith, Silver Seraph, Corniche, Camargue
+@Rover
+C: 25, 45, 75, 200, 400, 600, 800, Mini, Metro, Streetwise, City Rover, CityRover, SD1
+@Royal Enfield
+M: Bear 650, Bullet 350, Bullet 500, Classic 350, Classic 500, Classic 650, Continental GT 535, Continental GT 650, Goan Classic 350, Guerrilla 450, Himalayan, Himalayan 450, Hunter 350, INT 650, Interceptor 650, Meteor 350, Scram 411, Shotgun 650, Super Meteor 650, Thunderbird 350, Thunderbird 500, Flying Flea C6, Flying Flea S6, Super Meteor, Himalayan 411, Himalayan Scram 411
+@Saab
+C: 9-2X, 9-3, 9-3 Cabriolet, 9-3 SportCombi, 9-4X, 9-5, 9-5 SportCombi, 9-7X, 900, 9000
+@Seat
+C: Alhambra, Altea, Altea XL, Arona, Arosa, Ateca, Cordoba, Exeo, Ibiza, Ibiza ST, Leon, Leon ST, Leon FR, Leon Cupra, Marbella, Mii, Mii Electric, Tarraco, Toledo, Toledo Elegance, Ronda, Malaga, Fura, Panda, Ibiza Cupra, Cordoba SX, Inca, Ibiza FR, Ibiza Sport, Leon X-Perience
+V: Inca, Ibiza Van, Leon Van
+@Sherco
+M: 125 SE-R, 125 SEF-R, 250 SE-R, 250 SEF-R, 300 SE-R, 300 SEF-R, 450 SEF-R, 500 SEF-R, SM-R 125, SM-R 450, SEF 250, SE 300, Factory 125, Factory 300, Factory 450, TY 250, ST 250, Terra, Trial, 125 SE Factory, 250 SE Factory
+@Skoda
+C: Citigo, Citigo-e iV, Elroq, Enyaq, Enyaq iV, Enyaq Coupé iV, Fabia, Fabia Combi, Favorit, Felicia, Kamiq, Karoq, Kodiaq, Octavia, Octavia Combi, Octavia RS, Rapid, Rapid Spaceback, Roomster, Scala, Superb, Superb Combi, Yeti, 105, 120, Slavia, Kushaq, Epiq, Superb iV
+V: Praktik, Roomster Praktik, Octavia Van, Fabia Van, Fabia Praktik
+@Smart
+C: #1, #3, #5, EQ forfour, EQ fortwo, forfour, fortwo, fortwo cabrio, Roadster, Crossblade, ForTwo EQ, ForFour EQ, Smart 1, Smart 3, Smart 5, ForTwo Cabrio EQ, Fortwo Coupé
+@SsangYong
+C: Actyon, Actyon Sports, Korando, Korando e-Motion, Kyron, Musso, Musso Grand, Rexton, Rodius, Tivoli, Tivoli Grand, XLV, Torres, Torres EVX, Tivoli XLV, Korando Sports
+@Subaru
+C: BRZ, Crosstrek, Forester, Impreza, Justy, Legacy, Levorg, Outback, Solterra, Trezia, Tribeca, WRX, WRX STI, XV, Impreza WRX STI, Legacy Outback, Forester e-Boxer, XV e-Boxer, Outback e-Boxer, Baja, SVX, Vivio, Libero, BRZ tS, Ascent
+V: Libero, Sambar, Domingo
+@Super Soco
+M: CPx, CUx, CUmini, CUmini Pro, TC, TC Max, TS, TS Street Hunter, TSx, TC Wanderer, CU Max, CPx Ev, CUx Ev, Cux Fire, TSx Ev
+@Suzuki
+C: Alto, Baleno, Celerio, Grand Vitara, Ignis, Jimny, Kizashi, Liana, S-Cross, Splash, Swace, SX4, SX4 S-Cross, Swift, Swift Sport, Vitara, Wagon R, Wagon R+, XL7, Across, Ertiga, Fronx, eVitara, Samurai, Cappuccino, Carry, Cervo, Every, Jimny Sierra, Ignis Hybrid, Vitara Hybrid, Swift Hybrid, Swift Sport Hybrid, S-Cross Hybrid, Alto Hybrid, Swace Hybrid, Grand Vitara Hybrid, SX4 S-Cross Hybrid
+M: AN 125 Burgman, AN 400 Burgman, AN 650 Burgman, Address 50, Address 110, Address 125, Bandit 650, Bandit 1250, Bandit 1200, Burgman 125, Burgman 200, Burgman 400, Burgman 650, Burgman Street, DL 650 V-Strom, DL 1000 V-Strom, DL 1050 V-Strom, DR 650, DR-Z 400, DR-Z 125, Gladius, GS 500, GSF 650, GSF 1200, GSR 600, GSR 750, GSX-8R, GSX-8S, GSX-R 125, GSX-R 600, GSX-R 750, GSX-R 1000, GSX-S 125, GSX-S 750, GSX-S 950, GSX-S 1000, GSX-S 1000 GT, GSX-S 1000 GX, GSX 650 F, GSX 1250 F, Hayabusa, Inazuma 250, Katana, Marauder, RM-Z 250, RM-Z 450, RM 125, RM 250, RM-Z 85, RV 125, SFV 650 Gladius, SV 650, SV 1000, SV 650 X, TL 1000 R, TL 1000 S, UH 125, UH 200, UH 125 Burgman, V-Strom 250, V-Strom 650, V-Strom 650 XT, V-Strom 800, V-Strom 800 DE, V-Strom 1000, V-Strom 1050, V-Strom 1050 XT, V-Strom 1050 SE, Van Van 125, Van Van 200, VS 800 Intruder, VZ 800 Marauder, VZR 1800, XF 650 Freewind, Intruder, Intruder 800, Intruder 1500, Boulevard M50, Boulevard C50, Boulevard M109R, B-King, GN 125, GZ 250 Marauder, RF 600, RF 900, GSX 750 F, GSX 1100, GSX 1400, DL 1000, DL 650, Katana 1000, Gladius 650, Skywave 650, Skywave 250, Skywave 400, Skywave 125, Skywave 150, UX 125 Sixteen, Sixteen 125, Sixteen 150, Sixteen 300, Avenis 125, Avenis 150, Access 125, Access 125 SE, Burgman Street 125, Burgman Street EX, e-Address, e-Burgman
+@SWM
+M: Outlaw 125, Outlaw 440, RS 300 R, RS 500 R, RS 650 R, SM 125 R, SM 500 R, Superdual T, Superdual X, Gran Milano 440, Gran Turismo 440, Silver Vase 440, Six Days 440, Varez, Ace of Spade, Stelvio, Silver Vase, Gran Milano
+@SYM
+M: Symphony 50, Symphony 125, Symphony SR 125, Symphony ST 125, Symphony ST 200, Orbit 50, Orbit II 50, Orbit II 125, Orbit III 50, Orbit III 125, Fiddle II 125, Fiddle III 125, Fiddle IV 125, Mio 50, Mio 100, Jet 4 50, Jet 4 125, Jet 14 125, Jet 14 200, Jet X 125, Crox 125, Cruisym 125, Cruisym 300, Cruisym Alpha 125, Joymax Z 125, Joymax Z 300, Joyride 125, Joyride 200, Maxsym 400, Maxsym TL, Citycom 300, GTS 125, GTS 250, GTS 300, HD 125, HD 200, HD 300, NH T 125, NH X 125, Wolf 125, Wolf 250, Fighter 150, Husky 125, Husky 150, Allo 125, Allo 50, Mio 115, DD 50
+@Tesla
+C: Model 3, Model 3 Performance, Model 3 Highland, Model S, Model S Plaid, Model X, Model X Plaid, Model Y, Model Y Juniper, Roadster, Cybertruck, Model 3 Grande Autonomie, Model 3 Propulsion, Model Y Propulsion, Model Y Grande Autonomie, Model Y Performance
+V: Semi
+@Toyota
+C: 4Runner, Auris, Auris Touring Sports, Avalon, Avensis, Avensis Verso, Aygo, Aygo X, bZ4X, bZ3X, C-HR, Camry, Celica, Corolla, Corolla Cross, Corolla Touring Sports, Corolla Verso, Crown, FJ Cruiser, GR Corolla, GR Supra, GR Yaris, GR86, Highlander, Hilux, iQ, Land Cruiser, Land Cruiser 70, Land Cruiser 150, Land Cruiser 250, Land Cruiser 300, MR2, Paseo, Picnic, Previa, Prius, Prius+, Prius Plug-in, ProAce City Verso, ProAce Verso, RAV4, RAV4 Plug-in Hybrid, Sequoia, Sienna, Starlet, Supra, Tacoma, Tundra, Urban Cruiser, Verso, Verso-S, Yaris, Yaris Cross, Yaris GR, Yaris Hybrid, Corolla Hybrid, Camry Hybrid, RAV4 Hybrid, C-HR Hybrid, Auris Hybrid, Prius Hybrid, Aygo Hybrid, Land Cruiser Prado, Land Cruiser Amazon, Hiace, Hilux Double Cab, Hilux Extra Cab, Hilux Single Cab, Mirai, Alphard, Vellfire, Century, Sera, Soarer, 2000GT, Celica GT-Four, 86, GT86, Avensis T25, Avensis T27, Camry XV70
+V: Dyna, HiAce, Hilux, Proace, Proace City, Proace City Cargo, Proace Max, Proace Electric, Proace Verso Electric, Land Cruiser Van, Hilux Pick-up, Hilux Double Cabine, Hilux Simple Cabine, Hilux Extra Cabine, Hilux Revo, Hilux Invincible, Hilux Hybrid, Hilux BEV, Coaster, Dyna 150, Dyna 200
+@Triumph
+M: Bonneville Bobber, Bonneville Speedmaster, Bonneville T100, Bonneville T120, Bonneville T120 Black, Daytona 675, Daytona 765, Daytona Moto2 765, Rocket 3, Rocket 3 R, Rocket 3 GT, Rocket III, Scrambler 400 X, Scrambler 900, Scrambler 1200, Scrambler 1200 XC, Scrambler 1200 XE, Speed 400, Speed Four, Speed Triple 1050, Speed Triple 1200 RS, Speed Triple 1200 RR, Speed Twin 900, Speed Twin 1200, Speed Twin 1200 RS, Sprint GT, Sprint ST, Street Triple 675, Street Triple 765, Street Triple 765 R, Street Triple 765 RS, Street Triple 765 Moto2, Thruxton, Thruxton 1200, Thruxton 1200 R, Thruxton RS, Thunderbird, Thunderbird LT, Thunderbird Storm, Tiger 800, Tiger 800 XC, Tiger 800 XR, Tiger 800 XRx, Tiger 800 XCx, Tiger 850 Sport, Tiger 900, Tiger 900 GT, Tiger 900 GT Pro, Tiger 900 Rally, Tiger 900 Rally Pro, Tiger 1050, Tiger 1050 Sport, Tiger 1200, Tiger 1200 GT, Tiger 1200 GT Explorer, Tiger 1200 Rally, Tiger 1200 Rally Pro, Tiger 1200 Rally Explorer, Tiger Explorer, Tiger Explorer XC, Tiger Explorer XR, Tiger Sport 660, Tiger Sport 850, Tiger Sport 1050, Tiger 660, Tiger 660 Sport, Trident 660, Trident 660 Sport, Trophy 1200, Trophy SE, TT 600, Tiger 100, Tiger 110, Tiger 650, Bonneville America, Bonneville SE, Bonneville T100 Black, Bonneville T100 Black Edition, Bonneville T100 Steve McQueen, Bonneville T120 Black Edition, Bonneville T120 Diamond Edition, Bonneville Bobber Black, Bonneville Bobber TFC, Bonneville Speedmaster Chrome Edition, Bonneville Speedmaster Gold Line, Daytona 955i, Daytona 650, Daytona 600, Street Twin, Street Twin 900, Street Cup, Street Scrambler, Street Scrambler 900, Scrambler, Scrambler XC, Scrambler XE
+@TVS
+M: Apache RTR 160, Apache RTR 160 4V, Apache RTR 180, Apache RTR 200 4V, Apache RR 310, Apache RTR 310, Ronin, Jupiter 110, Jupiter 125, NTORQ 125, iQube, Raider 125, Radeon, Star City Plus, Sport, Victor, Zeppelin, XL100, Scooty Pep Plus, Scooty Zest, Scooty Streak, Wego, Phoenix, Flame, Centra, Fiero, Max 100, Max 125, Apache 150, Apache 160, Apache 180, Apache 200
+@Vespa
+M: 125 ET4, 125 LX, 125 S, 150 LX, 150 S, 150 Sprint, 300 GTS, 300 GTV, 946, 946 Armani, 946 Christian Dior, 946 RED, 946 Sean Wotherspoon, Elettrica, Elettrica 70, Elettrica 45, ET2, ET4, GT 125, GT 200, GTS 125, GTS 150, GTS 250, GTS 300, GTS 300 Super, GTS 300 HPE, GTS 300 Super Sport, GTS Super Tech 300, GTV 300, GTS 310, GTS 310 Super, GTS 310 Super Sport, LX 50, LX 125, LX 150, LXV 125, LXV 150, PX 125, PX 150, PX 200, PX 80, Primavera 50, Primavera 125, Primavera 150, Primavera 150 S, Primavera 75th, Primavera Sean Wotherspoon, S 50, S 125, S 150, Sprint 50, Sprint 125, Sprint 150, Sprint S 125, Sprint S 150, Sprint Notte, Sprint Sean Wotherspoon, Sprint Racing Sixties, Sprint Veloce, Primavera Sprint, Primavera Racing Sixties, Primavera Notte, Primavera Touring, Primavera Color Vibe, Primavera Vespa Sprint, Vespa ET2, Vespa ET4, Vespa GT, Vespa GTS, Vespa GTV, Vespa LX, Vespa LXV, Vespa PX, Vespa Primavera, Vespa Sprint, Vespa S, Vespa 946, Vespa Elettrica, Vespa 50 Special, Vespa 90, Vespa 125 Primavera, Vespa Rally 200, Vespa 160 GS, Vespa 150 Sprint Veloce, Vespa SS 90, Vespa 50 N, Vespa Primavera 125 ET3
+@Voge
+M: 125R, 300 AC, 300 DS, 300 R, 300 Rally, 500 AC, 500 DS, 500 R, 525 DSX, 525 R, 525 ACX, 650 DS, 650 DSX, 900 DSX, Valico 525 DSX, Valico 900 DSX, 300 ACX, 300 GY, 125 DS, 125 R
+@Volkswagen
+C: Amarok, Arteon, Arteon Shooting Brake, Beetle, Bora, Caddy, Caddy Maxi, California, Caravelle, CC, Corrado, Crafter, e-Golf, e-up!, Eos, Fox, Golf, Golf Cabriolet, Golf GTI, Golf GTD, Golf GTE, Golf R, Golf Plus, Golf SW, Golf Sportsvan, Golf Variant, ID.3, ID.4, ID.5, ID.7, ID.7 Tourer, ID. Buzz, ID. Buzz Cargo, ID.2all, Jetta, Lupo, Multivan, New Beetle, Passat, Passat Variant, Passat CC, Passat Alltrack, Phaeton, Polo, Polo GTI, Polo R WRC, Scirocco, Sharan, T-Cross, T-Roc, T-Roc Cabriolet, T-Roc R, Taigo, Tiguan, Tiguan Allspace, Tiguan R, Touareg, Touran, Transporter Kombi, Transporter Shuttle, up!, up! GTI, Vento, XL1, Golf Alltrack, Golf Variant Alltrack, Golf VIII, Golf VII, Golf VI, Golf V, Golf IV, Golf III, Golf II, Golf I, Polo VI, Polo V, Polo IV, Polo III, Passat B8, Passat B7, Passat B6, Passat B5, Tiguan II, Tiguan I, Touran II, Touran I, Bora Variant, Jetta VI, Jetta V, Tharu
+V: Amarok, Caddy Cargo, Caddy Cargo Maxi, Caddy Maxi Cargo, Caddy Van, Crafter, Crafter Benne, Crafter Plancher Cabine, Crafter Fourgon, e-Crafter, e-Caddy, ID. Buzz Cargo, LT, LT 28, LT 35, T3, T4, T5, T6, T6.1, T7, Transporter, Transporter Fourgon, Transporter Châssis Cabine, Transporter Plateau, Transporter Double Cabine, Transporter Kombi Van, Transporter 6.1, California Beach, California Ocean, California Coast, Grand California, Amarok Double Cab, Amarok Single Cab, Amarok Extra Cab, Amarok V6, Amarok Aventura, Amarok PanAmericana, Amarok Highline, Amarok Trendline, Amarok Style, Taro
+@Volvo
+C: 240, 340, 440, 460, 480, 740, 850, 940, 960, C30, C40, C70, EX30, EX30 Cross Country, EX40, EX90, EC40, S40, S60, S60 Cross Country, S70, S80, S90, S90 Recharge, V40, V40 Cross Country, V50, V60, V60 Cross Country, V60 Recharge, V70, V70 XC, V90, V90 Cross Country, XC40, XC40 Recharge, XC60, XC60 Recharge, XC70, XC90, XC90 Recharge, ES90, EM90, 144, 164, 245, 262C, 780, 850 T-5R, C70 Cabriolet, C70 Coupé
+V: FH, FH16, FM, FMX, FL, FE, FH Electric, FM Electric, FE Electric, FL Electric, Trucks, 7900, 7900 Electric, 7700, 8900, 9700, 9900, Vnr Electric, VNL, VNR, VHD, VNX
+@Yamaha
+M: Aerox 50, Aerox 4, Aerox 155, Aerox R, Aerox 4 R, Aerox 50 R, Axis, BW's 50, BW's 125, BW's Original, BW's Next Generation, Booster, Breeze, C3, Cygnus, D'elight, D'Elight 125, DT 50, DT 125, DT 125 R, DT 125 X, DT 125 RE, DT 125 LC, DT 80, DT 50 MX, DT 125 MX, Drag Star 650, Drag Star 1100, FJR 1300, FZ1, FZ6, FZ8, FZ-09, FZ-10, FZ-07, FZ-25, FZ-S, FZ-X, FZS 150, Fazer, Fazer FZ1, Fazer FZ6, Fazer FZ8, FJ 1200, FJ 1100, GTS 1000, Majesty 125, Majesty 150, Majesty 250, Majesty 400, Majesty 125 DX, Majesty S 125, Majesty S, MT-03, MT-07, MT-07 Tracer, MT-07 Pure, MT-09, MT-09 Tracer, MT-09 Tracer GT, MT-10, MT-10 Tourer, MT-125, MT-15, MT-25, MT-01, MT-02, Neo's 50, Neo's 4, Neo's Easy, Neo's Electric, NMAX 125, NMAX 155, Ténéré 600, Ténéré 660, Ténéré 700, Ténéré 700 Rally, Ténéré 700 Explore, Ténéré 700 Extreme, Tracer 7, Tracer 7 GT, Tracer 9, Tracer 9 GT, Tracer 9 GT+, Tracer 700, Tracer 900, Tracer 900 GT, Tricity 125, Tricity 155, Tricity 300, Tmax 500, Tmax 530, Tmax 530 DX, Tmax 530 SX, Tmax 560, Tmax 560 SX, Tmax 560 DX, TDM 850, TDM 900, TDR 125, TZR 50, TZR 125, TZR 250, TZR 125 R, TZR 50 R, TZR 50 RR, TW 125, TW 200, SR 125, SR 400, SR 500, SRX 600, SZR 660, Stratos, Slider, Spy, Spy 125, Why, WR 125, WR 125 R, WR 125 X, WR 250 F, WR 250 R, WR 250 X, WR 450 F, WR 400 F, WR 426 F, WR 450, WR 500, WR 600, X-Max 125, X-Max 250, X-Max 300, X-Max 400, X-Max 300 Iron Max, XJ6, XJ 600, XJ 600 N, XJ 600 S, XJ 900, XJ 900 S, XJ 900 N, XJR 1200, XJR 1300, XJR 400, XSR 125, XSR 700, XSR 700 XTribute, XSR 900, XSR 900 GP, XSR 900 Abarth, XSR 155, XT 125, XT 125 R, XT 125 X, XT 250, XT 350, XT 500, XT 550, XT 600, XT 600 E, XT 600 Z, XT 660, XT 660 R, XT 660 X, XT 660 Z, XT 660 Z Ténéré, XT 1200 Z, XT 1200 ZE, XT 1200 Z Super Ténéré, XT 1200 ZE Super Ténéré, Super Ténéré 1200 ES, V-Max, V-Max 1200, V-Max 1700, V-Max Carbon, VMX-17, XV 125 Virago, XV 250 Virago, XV 535 Virago, XV 750 Virago, XV 1100 Virago, XV 1600 Wild Star, XV 1700 Road Star, XV 950, XV 950 R, XV 950 Racer, XVS 125, XVS 250, XVS 650 Drag Star, XVS 1100 Drag Star, XVS 1300 CU, YBR 125, YBR 125 ED, YBR 250, YZ 65, YZ 85, YZ 125, YZ 250, YZ 250 F, YZ 450 F, YZF-R1, YZF-R1M, YZF-R3, YZF-R6, YZF-R7, YZF-R125, YZF-R15, YZF-R25, Zuma, Zuma 125, Jog, Jog R, Jog RR
+@Zero
+M: DS, DSR, DSR/X, FX, FXE, FXS, S, SR, SR/F, SR/S, X, XU, MX
+@Zontes
+M: 125 G1, 125 U, 125 U1, 125 M1, 125 R1, 125 V1, 125 X1, 310 R, 310 X, 310 T, 310 V, 350 D, 350 E, 350 R, 350 T, 350 X, 703 F, 703 RR, 703 R, 703 X, 368 G, 368 R, 368 E, 368 V, 368 T, 368 X
+

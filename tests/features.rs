@@ -225,3 +225,20 @@ fn personal_interventions_are_merged_into_maintenance_plans() {
     // une ligne sans périodicité ne génère jamais d'alerte
     assert!(parcora::alerts::compute(&d, chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(), 30, 1000).is_empty());
 }
+
+#[test]
+fn personal_catalog_and_logos() {
+    use parcora::models::VehicleCategory as C;
+    use parcora::personal_catalog as cat;
+    let brands = cat::brand_names();
+    assert!(brands.len() >= 90, "{} marques", brands.len());
+    assert!(brands.iter().all(|b| !cat::models_of(b).is_empty()), "marque sans modèle");
+    assert_eq!(cat::category_of("Renault", "Clio"), Some(C::Car));
+    assert_eq!(cat::category_of("Kawasaki", "Z650"), Some(C::Motorcycle));
+    assert_eq!(cat::category_of("Peugeot", "Boxer"), Some(C::Van));
+    assert!(cat::categories_of("Peugeot").len() == 3);
+    assert!(cat::models_of("Renault").len() > 100);
+    assert!(parcora::logos_data::logo_bytes("renault").is_some());
+    assert!(parcora::logos_data::logo_bytes("citroën").is_some());
+    assert!(parcora::logos_data::logo_bytes("inconnue").is_none());
+}
