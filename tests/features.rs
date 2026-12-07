@@ -338,5 +338,5 @@ fn transport_manager_matches_long_fleet_labels() {
     assert_eq!(f("123 truc"), None);                          // « 12 » n'est pas « 123 »
     assert_eq!(f("999 x"), None);
     // « 051 e » existe déjà en entier : le site « 051 » ne doit pas le prendre
-    assert_eq!(parcora::tm_page::find_existing(&existing, "051", &HashSet::new()), None);
+    assert_eq!(parcora::tm_page::find_existing(&existing, "051", &incoming), None);
 }
