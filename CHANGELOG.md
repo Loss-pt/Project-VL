@@ -2,6 +2,11 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.11.0 - 7 décembre 2026
+- Véhicules personnels : « Ajouter un véhicule » ouvre un assistant en grande fenêtre : nom, puis marque (grille avec logos, recherche et filtres Voitures / Motos / Utilitaires), puis modèle, puis immatriculation, VIN, année, kilométrage, énergie, statut et notes. La catégorie est déduite automatiquement du modèle.
+- Catalogue de 97 marques et de centaines de modèles (voitures, motos et scooters, utilitaires) ; saisie libre possible pour une marque ou un modèle absent.
+- Vrais logos pour 71 marques (intégrés au programme) ; les autres affichent une pastille aux initiales. Vous pouvez en ajouter en déposant `<marque>.png` (en minuscules, sans espace) dans le dossier `logos-marques` des données.
+
 ## 0.10.1 - 7 décembre 2026
 - Documents : « Consulter » ouvre le PDF (ou l'image) dans une fenêtre séparée de l'application, redimensionnable et déplaçable (pages, zoom, téléchargement, ouverture avec Windows). Elle se ferme avec sa croix.
 
