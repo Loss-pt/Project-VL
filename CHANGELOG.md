@@ -2,6 +2,10 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.14.0 - 7 décembre 2026
+- Transport Manager : nouveau bouton « Récupérer depuis Transport Manager… ». Il ouvre le site dans une fenêtre intégrée : vous vous connectez vous-même (mot de passe, captcha), ouvrez la liste des véhicules et cliquez sur le bouton bleu. Parcora lit alors chaque fiche, puis revient avec les véhicules : n° de parc, marque, modèle, carburant, kilométrage, CT, places, portes et type de portes. Les véhicules déjà présents (même n° de parc) sont mis à jour. Les pages lues sont conservées dans le dossier `tm-import` des données.
+- Nécessite Microsoft Edge WebView2 (présent par défaut sous Windows 10/11).
+
 ## 0.13.0 - 7 décembre 2026
 - Transport Manager : « Importer » accepte maintenant la page « Liste des véhicules » du site Transport Manager enregistrée depuis le navigateur (fichier .htm). Le logiciel lit le tableau (n° de parc, marque, modèle, énergie, kilométrage, prochain CT, statut) et déduit la catégorie du catalogue ; les n° de parc déjà présents sont ignorés.
 

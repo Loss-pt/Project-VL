@@ -9,6 +9,12 @@ fn main() -> eframe::Result<()> {
         let _ = parcora::reminders::run_headless(&parcora::db::SpaceStore::default_folder());
         return Ok(());
     }
+    // Mode « navigateur Transport Manager » : fenêtre de navigateur lancée par l'application (voir tm_browser).
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == parcora::tm_browser::FLAG) {
+        if let Some(dir) = args.get(i + 1) { parcora::tm_browser::run(std::path::Path::new(dir)); }
+        return Ok(());
+    }
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/parcora.png")).ok();
     let mut viewport = egui::ViewportBuilder::default().with_inner_size([1250.0, 780.0]).with_min_inner_size([900.0, 560.0]).with_title(format!("Parcora - v{}", parcora::VERSION));
     if let Some(i) = icon { viewport = viewport.with_icon(i); }

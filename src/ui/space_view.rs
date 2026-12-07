@@ -48,6 +48,7 @@ pub struct SpaceView {
     status_is_error: bool,
     last_save: Instant,
     import: Option<ImportResult>,
+    tm_browser: Option<std::process::Child>,
     search: String,
     tab_at: Instant,
     options_for: Option<(usize, usize)>,
@@ -80,7 +81,7 @@ impl SpaceView {
         let mut data = db::load_all(&conn)?;
         // Véhicules personnels : les interventions existantes sont regroupées dans le plan d'entretien
         let migrated = if space == Space::Personal { data.merge_interventions_into_plans() } else { 0 };
-        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
+        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
         if migrated > 0 { if view.save() { view.status = format!("{migrated} intervention(s) regroupée(s) dans le plan d'entretien."); } }
         Ok(view)
     }
@@ -100,6 +101,7 @@ impl SpaceView {
         let mut event = SpaceEvent::None;
         let mut export: Option<Export> = None;
 
+        self.poll_tm_browser(ctx);
         if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) { self.save(); }
         if self.last_save.elapsed() > Duration::from_secs(30) { self.save(); }
         ctx.request_repaint_after(Duration::from_secs(5));
@@ -109,6 +111,10 @@ impl SpaceView {
             ui.label(RichText::new(self.space.label()).size(22.0).strong());
             if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).on_hover_text("Ctrl+S").clicked() { self.save(); }
             if ui.button("Importer (CSV / Excel / page Transport Manager)…").clicked() { self.pick_import(); }
+            if self.space == Space::Game {
+                let running = self.tm_browser.is_some();
+                if ui.add_enabled(!running, egui::Button::new("Récupérer depuis Transport Manager…")).on_hover_text("Ouvre le site dans une fenêtre : connectez-vous, ouvrez la liste des véhicules et cliquez sur le bouton bleu. Parcora lit chaque fiche (places, portes, kilométrage, CT…).").clicked() { self.start_tm_browser(); }
+            }
             ui.menu_button("Exporter", |ui| {
                 if ui.button("Excel : tout l'espace").clicked() { export = Some(Export::Excel); ui.close_menu(); }
                 if ui.button("PDF : rapport de l'espace").clicked() { export = Some(Export::Report); ui.close_menu(); }
@@ -172,6 +178,30 @@ impl SpaceView {
             }
         }
         event
+    }
+
+    // ---------- navigateur Transport Manager ----------
+    fn tm_work_dir(&self) -> std::path::PathBuf { self.data_folder.join("tm-import") }
+
+    fn start_tm_browser(&mut self) {
+        match crate::tm_browser::launch(&self.tm_work_dir()) {
+            Ok(child) => { self.tm_browser = Some(child); self.status_is_error = false; self.status = "Navigateur Transport Manager ouvert : connectez-vous, ouvrez la liste des véhicules, puis cliquez sur le bouton bleu.".into(); }
+            Err(e) => { self.status_is_error = true; self.status = e; }
+        }
+    }
+
+    fn poll_tm_browser(&mut self, ctx: &egui::Context) {
+        let Some(child) = self.tm_browser.as_mut() else { return };
+        match child.try_wait() {
+            Ok(None) => ctx.request_repaint_after(Duration::from_millis(500)),
+            Ok(Some(_)) | Err(_) => {
+                self.tm_browser = None;
+                let dir = self.tm_work_dir();
+                if let Ok(e) = std::fs::read_to_string(dir.join("erreur.txt")) { self.status_is_error = true; self.status = e; return; }
+                if !dir.join("liste.htm").exists() { self.status_is_error = false; self.status = "Navigateur fermé sans récupération.".into(); return; }
+                self.import = Some(crate::tm_page::import_dir(&dir, default_category(self.space)));
+            }
+        }
     }
 
     // ---------- import CSV / Excel ----------
@@ -242,10 +272,10 @@ impl SpaceView {
 
     fn import_window(&mut self, ctx: &egui::Context) {
         let Some(r) = &self.import else { return };
-        let (n, errors) = (r.vehicles.len(), r.errors.clone());
+        let (n, errors, update) = (r.vehicles.len(), r.errors.clone(), r.update);
         let mut decision: Option<bool> = None;
         egui::Window::new("Importer des véhicules").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-            ui.label(format!("{n} véhicule(s) prêt(s) à être importés (les n° de parc déjà présents seront ignorés)."));
+            ui.label(format!("{n} véhicule(s) prêt(s) à être importés ({}).", if update { "les n° de parc déjà présents seront mis à jour : kilométrage, CT, places, portes" } else { "les n° de parc déjà présents seront ignorés" }));
             if !errors.is_empty() {
                 ui.add_space(6.0);
                 ui.label(format!("{} avertissement(s) :", errors.len()));
@@ -260,12 +290,30 @@ impl SpaceView {
         if let Some(go) = decision {
             let r = self.import.take().unwrap();
             if go {
-                let known: std::collections::HashSet<String> = self.data.vehicles.iter().filter_map(|v| v.fleet_number.as_deref().map(|n| n.trim().to_lowercase())).filter(|n| !n.is_empty()).collect();
-                let (mut k, mut skipped) = (0, 0);
+                let key = |v: &Vehicle| v.fleet_number.as_deref().map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty());
+                let (mut k, mut skipped, mut updated) = (0, 0, 0);
                 for v in r.vehicles {
-                    if v.fleet_number.as_deref().map_or(false, |n| known.contains(&n.trim().to_lowercase())) { skipped += 1; } else { self.data.vehicles.push(v); k += 1; }
+                    let existing = key(&v).and_then(|n| self.data.vehicles.iter().position(|e| key(e).as_deref() == Some(n.as_str())));
+                    match existing {
+                        None => { self.data.vehicles.push(v); k += 1; }
+                        Some(i) if r.update => {
+                            let e = &mut self.data.vehicles[i];
+                            if v.mileage > 0 { e.mileage = v.mileage; }
+                            if v.ct_due.is_some() { e.ct_due = v.ct_due; }
+                            if v.seats_sitting.is_some() { e.seats_sitting = v.seats_sitting; }
+                            if v.doors.is_some() { e.doors = v.doors; }
+                            if let Some(t) = v.options.get("portes_type") { crate::options::set(&mut e.options, "portes_type", Some(t.clone())); }
+                            if e.brand.is_none() { e.brand = v.brand; }
+                            if e.model.is_none() { e.model = v.model; }
+                            updated += 1;
+                        }
+                        Some(_) => skipped += 1,
+                    }
                 }
-                if self.save() { self.status = if skipped > 0 { format!("{k} véhicule(s) importé(s), {skipped} ignoré(s) car le n° de parc existe déjà.") } else { format!("{k} véhicule(s) importé(s).") }; }
+                let mut parts = vec![format!("{k} véhicule(s) ajouté(s)")];
+                if updated > 0 { parts.push(format!("{updated} mis à jour")); }
+                if skipped > 0 { parts.push(format!("{skipped} ignoré(s) car le n° de parc existe déjà")); }
+                if self.save() { self.status = parts.join(", ") + "."; }
             }
         }
     }

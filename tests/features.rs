@@ -273,3 +273,23 @@ fn transport_manager_page_import() {
     assert_eq!(n.energy, parcora::models::EnergyType::Cng);
     assert!(parcora::tm_page::import_html("<html></html>", parcora::models::VehicleCategory::UrbanBus).vehicles.is_empty());
 }
+
+#[test]
+fn transport_manager_browser_folder_import() {
+    let dir = tempfile::tempdir().unwrap();
+    let list = std::fs::read("tests/data/tm_vehicules.htm").unwrap();
+    std::fs::write(dir.path().join("liste.htm"), &list).unwrap();
+    // fiches fictives (la vraie mise en page du site n'est pas connue : lecture « libellé / valeur » générique)
+    std::fs::write(dir.path().join("fiche-1970.htm"), "<html><script>var places = 5;</script><table><tr><th>Places assises</th><td>41</td></tr><tr><th>Portes</th><td>3 portes électriques</td></tr></table></html>").unwrap();
+    std::fs::write(dir.path().join("fiche-101805.htm"), "<div>Nombre de places : 38</div><div>2 portes pneumatiques</div>").unwrap();
+    let r = parcora::tm_page::import_dir(dir.path(), VehicleCategory::UrbanBus);
+    assert_eq!(r.vehicles.len(), 39);
+    assert!(r.update);
+    let a = &r.vehicles[0];
+    assert_eq!((a.seats_sitting, a.doors), (Some(41), Some(3)));
+    assert_eq!(a.options.get("portes_type").map(|s| s.as_str()), Some("3 portes électriques"));
+    let b = r.vehicles.iter().find(|v| v.fleet_number.as_deref() == Some("0103 - NUIT")).unwrap();
+    assert_eq!((b.seats_sitting, b.doors), (Some(38), Some(2)));
+    assert!(r.errors.iter().any(|e| e.contains("interrompue")), "marqueur de fin absent : {:?}", r.errors);
+    assert!(r.errors.iter().any(|e| e.contains("fiche non récupérée")));
+}

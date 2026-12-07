@@ -2,7 +2,7 @@
 
 use crate::models::*;
 
-pub struct ImportResult { pub vehicles: Vec<Vehicle>, pub errors: Vec<String> }
+pub struct ImportResult { pub vehicles: Vec<Vehicle>, pub errors: Vec<String>, pub update: bool }
 
 /// Minuscules, sans accents ni ponctuation : « Modèle » -> « modele ».
 pub fn norm(s: &str) -> String {
@@ -50,7 +50,7 @@ pub fn import_vehicles(text: &str, default_category: VehicleCategory) -> ImportR
 /// Même import, à partir de lignes déjà découpées (CSV ou feuille Excel) ; la première ligne contient les titres.
 pub fn import_rows(rows: Vec<Vec<String>>, default_category: VehicleCategory) -> ImportResult {
     let mut errors = Vec::new(); let mut list = Vec::new();
-    if rows.len() < 2 { errors.push("Le fichier ne contient aucune ligne de données.".into()); return ImportResult { vehicles: list, errors }; }
+    if rows.len() < 2 { errors.push("Le fichier ne contient aucune ligne de données.".into()); return ImportResult { vehicles: list, errors, update: false }; }
     let map: std::collections::HashMap<String, usize> = rows[0].iter().enumerate().map(|(i, h)| (norm(h), i)).collect();
     let get = |r: &Vec<String>, keys: &[&str]| -> Option<String> {
         keys.iter().find_map(|k| map.get(*k).and_then(|&i| r.get(i)).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()))
@@ -85,5 +85,5 @@ pub fn import_rows(rows: Vec<Vec<String>>, default_category: VehicleCategory) ->
         }
         list.push(v);
     }
-    ImportResult { vehicles: list, errors }
+    ImportResult { vehicles: list, errors, update: false }
 }
