@@ -134,7 +134,7 @@ impl SpaceView {
                 if ui.add(egui::Button::new(text).fill(if selected { theme::PRIMARY } else { pal.surface_alt })).clicked() { self.tab = *t; }
             }
         });
-        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); self.preview = None; }
+        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); }
         ui.separator();
 
         let k = super::ease(self.tab_at.elapsed().as_secs_f32() / 0.4);
@@ -156,6 +156,7 @@ impl SpaceView {
 
         self.import_window(ctx);
         self.options_window(ctx);
+        self.preview_window(ctx);
         event
     }
 
@@ -385,7 +386,6 @@ impl SpaceView {
         let mut msg: Option<(String, bool)> = None;
         let mut view: Option<String> = None;
         let mut download: Option<String> = None;
-        self.preview_panel(ui);
         editable_table(ui, "docs", &[("Véhicule", 230.0), ("Type", 170.0), ("Libellé", 180.0), ("Échéance", 110.0), ("Pièce jointe (PDF, image…)", 520.0)],
             &mut self.data.documents, "Ajouter un document", { let first = first_vehicle; move || VehicleDocument { vehicle_id: first, ..VehicleDocument::default() } },
             &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q) || contains_opt(&x.label, q) || contains(x.doc_type.label(), q),
@@ -408,7 +408,7 @@ impl SpaceView {
                         let name = attachments::display_name(&p);
                         ui.label(if missing { format!("{name} (introuvable)") } else { name }).on_hover_text(p.as_str());
                         if !missing {
-                            if ui.small_button("Consulter").on_hover_text("Affiche le document sous le tableau").clicked() { view = Some(p.clone()); }
+                            if ui.small_button("Consulter").on_hover_text("Ouvre le document dans une fenêtre séparée").clicked() { view = Some(p.clone()); }
                             if ui.small_button("Télécharger").on_hover_text("Enregistre une copie à l'endroit de votre choix").clicked() { download = Some(p.clone()); }
                         }
                         if ui.small_button("×").on_hover_text("Retirer la pièce jointe (le fichier copié est conservé)").clicked() { d.file_path = None; }
@@ -446,11 +446,13 @@ impl SpaceView {
         }
     }
 
-    /// Panneau d'aperçu sous le tableau : pages du PDF, zoom, téléchargement.
-    fn preview_panel(&mut self, ui: &mut Ui) {
+    /// Aperçu du document dans sa propre fenêtre (pages du PDF, zoom, téléchargement).
+    fn preview_window(&mut self, ctx: &egui::Context) {
         let Some(p) = self.preview.as_mut() else { return };
         let mut close = false; let mut download = false; let mut open_ext = false;
-        egui::TopBottomPanel::bottom("doc-preview").resizable(true).default_height(430.0).height_range(160.0..=900.0).show_inside(ui, |ui| {
+        let title = format!("Parcora - {}", p.name);
+        let builder = egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([900.0, 780.0]).with_min_inner_size([420.0, 320.0]);
+        let mut content = |ui: &mut Ui, p: &mut DocPreview| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(&p.name).strong());
                 if p.kind == preview::Kind::Pdf && p.pages > 1 {
@@ -465,7 +467,6 @@ impl SpaceView {
                 }
                 if ui.button("Télécharger").clicked() { download = true; }
                 if ui.button("Ouvrir avec Windows").clicked() { open_ext = true; }
-                if ui.button("Fermer l'aperçu").clicked() { close = true; }
             });
             ui.separator();
             if let Some(e) = &p.error { ui.colored_label(Color32::from_rgb(0xC0, 0x39, 0x2B), e); return; }
@@ -484,6 +485,17 @@ impl SpaceView {
                     preview::Kind::Other => { ui.label("Aperçu indisponible pour ce type de fichier : utilisez « Ouvrir avec Windows » ou « Télécharger »."); }
                 }
             });
+        };
+        ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("parcora-document"), builder, |ctx, class| {
+            if class == egui::ViewportClass::Embedded {
+                // plateforme sans multi-fenêtres : repli en fenêtre flottante
+                let mut open = true;
+                egui::Window::new(title.clone()).open(&mut open).default_size([760.0, 600.0]).show(ctx, |ui| content(ui, p));
+                if !open { close = true; }
+            } else {
+                egui::CentralPanel::default().show(ctx, |ui| content(ui, p));
+                if ctx.input(|i| i.viewport().close_requested()) { close = true; }
+            }
         });
         if open_ext { system::open_path(&p.path); }
         let rel = p.rel.clone();

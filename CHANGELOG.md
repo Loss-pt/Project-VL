@@ -2,6 +2,9 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.10.1 - 7 décembre 2026
+- Documents : « Consulter » ouvre le PDF (ou l'image) dans une fenêtre séparée de l'application, redimensionnable et déplaçable (pages, zoom, téléchargement, ouverture avec Windows). Elle se ferme avec sa croix.
+
 ## 0.10.0 - 7 décembre 2026
 - Véhicules personnels : la colonne « Propriétaire » et l'onglet « Propriétaires » sont supprimés ; le reste du tableau est conservé.
 - Documents : un PDF (ou une image) joint se consulte directement sous le tableau (pages, zoom), se télécharge en un clic (« Télécharger ») ou s'ouvre avec Windows.
