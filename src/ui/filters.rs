@@ -33,6 +33,10 @@ pub struct Stats {
     options: BTreeMap<(String, String), usize>,
 }
 
+/// Valeur spéciale d'un filtre à cases à cocher : « aucun » élément (ex. aucune billettique).
+const NONE: &str = "\u{1}aucun";
+fn shown(v: &str) -> &str { if v == NONE { "Aucun" } else { v } }
+
 fn norm(s: &str) -> String { s.trim().to_lowercase() }
 fn toggle<T: PartialEq + Copy>(v: &mut Vec<T>, x: T) { if let Some(i) = v.iter().position(|y| *y == x) { v.remove(i); } else { v.push(x); } }
 fn toggle_set(s: &mut BTreeSet<String>, x: &str) { if !s.remove(x) { s.insert(x.to_string()); } }
@@ -48,7 +52,11 @@ impl Stats {
             for f in options::SECTIONS.iter().flat_map(|sec| sec.fields.iter()) {
                 match &f.kind {
                     Kind::Single(_) => if let Some(val) = v.options.get(f.key) { *s.options.entry((f.key.to_string(), val.clone())).or_default() += 1; },
-                    Kind::Multi(_) => for val in options::multi(&v.options, f.key) { *s.options.entry((f.key.to_string(), val)).or_default() += 1; },
+                    Kind::Multi(_) => {
+                        let have = options::multi(&v.options, f.key);
+                        if have.is_empty() { *s.options.entry((f.key.to_string(), NONE.to_string())).or_default() += 1; }
+                        for val in have { *s.options.entry((f.key.to_string(), val)).or_default() += 1; }
+                    }
                     _ => {}
                 }
             }
@@ -83,7 +91,11 @@ impl VehicleFilter {
         for (key, wanted) in &self.options {
             if wanted.is_empty() { continue; }
             match options::field(key).map(|f| &f.kind) {
-                Some(Kind::Multi(_)) => { let have = options::multi(&v.options, key); if !wanted.iter().all(|w| have.contains(w)) { return false; } }
+                Some(Kind::Multi(_)) => {
+                    let have = options::multi(&v.options, key);
+                    if wanted.contains(NONE) { if !have.is_empty() { return false; } }
+                    else if !wanted.iter().all(|w| have.contains(w)) { return false; }
+                }
                 _ => if !v.options.get(key).map_or(false, |x| wanted.contains(x)) { return false; },
             }
         }
@@ -102,7 +114,7 @@ impl VehicleFilter {
         if !self.seats_max.trim().is_empty() { out.push((format!("Places ≤ {}", self.seats_max.trim()), Tag::SeatsMax)); }
         for (k, vals) in &self.options {
             let label = options::field(k).map(|f| f.label).unwrap_or(k);
-            for v in vals { out.push((format!("{} : {v}", field_title(k, label)), Tag::Option(k.clone(), v.clone()))); }
+            for v in vals { out.push((format!("{} : {}", field_title(k, label), shown(v)), Tag::Option(k.clone(), v.clone()))); }
         }
         out
     }
@@ -168,13 +180,15 @@ impl VehicleFilter {
                                 let mut vals: Vec<(&String, usize)> = stats.options.iter().filter(|((k, _), _)| k == f.key).map(|((_, v), n)| (v, *n)).collect();
                                 // ordre de la liste du logiciel quand le choix y figure
                                 let known: &[&str] = match &f.kind { Kind::Single(l) | Kind::Multi(l) => l, _ => &[] };
-                                vals.sort_by_key(|(v, _)| known.iter().position(|k| k == v).unwrap_or(usize::MAX));
+                                vals.sort_by_key(|(v, _)| if v.as_str() == NONE { 0 } else { known.iter().position(|k| k == v).map_or(usize::MAX, |p| p + 1) });
                                 if vals.is_empty() { continue; }
                                 row(ui, f.label, |ui| for (v, n) in vals {
                                     let sel = self.options.get(f.key).map_or(false, |s| s.contains(v));
-                                    if chip(ui, &format!("{v} ({n})"), sel) {
+                                    if chip(ui, &format!("{} ({n})", shown(v)), sel) {
                                         let set = self.options.entry(f.key.to_string()).or_default();
-                                        toggle_set(set, v);
+                                        // « Aucun » exclut les autres choix de la même option, et inversement
+                                        if v.as_str() == NONE { if !set.remove(NONE) { set.clear(); set.insert(NONE.to_string()); } }
+                                        else { set.remove(NONE); toggle_set(set, v); }
                                         if set.is_empty() { self.options.remove(f.key); }
                                     }
                                 });
@@ -225,6 +239,10 @@ mod tests {
         f.options.entry("clim".into()).or_default().insert("Climatisation".into()); assert_eq!(count(&f), 1);
         f.options.clear(); f.options.entry("atelier".into()).or_default().extend(["Wifi".to_string(), "Radio FM".to_string()]); assert_eq!(count(&f), 1); // cases à cocher : toutes
         f.options.get_mut("atelier").unwrap().remove("Radio FM"); assert_eq!(count(&f), 2);
+        f.clear(); f.options.entry("atelier".into()).or_default().insert(NONE.to_string());
+        assert_eq!(count(&f), 1);                                                              // seul le véhicule 3 n'a aucune option d'atelier
+        f.clear(); f.options.entry("saeiv".into()).or_default().insert(NONE.to_string()); assert_eq!(count(&f), 3);   // aucun SAEIV
+        f.clear(); f.options.entry("billettique".into()).or_default().insert(NONE.to_string()); assert_eq!(count(&f), 3);
         f.clear(); f.seats_min = "35".into(); assert_eq!(count(&f), 2);
         f.seats_max = "50".into(); assert_eq!(count(&f), 1);
         f.clear(); f.energies.push(EnergyType::Electric); assert_eq!(count(&f), 1);

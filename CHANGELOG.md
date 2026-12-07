@@ -2,6 +2,9 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.17.1 - 7 décembre 2026
+- Filtres : un choix « Aucun » est ajouté aux options à cases à cocher (billettique, atelier, SAEIV). Il sélectionne les véhicules qui n'ont aucune option de ce groupe, par exemple ceux sans billettique ; il s'exclut avec les autres choix du même groupe.
+
 ## 0.17.0 - 7 décembre 2026
 - Filtres sur le tableau des véhicules (les trois espaces) : bouton « Filtres » à côté de la recherche. On filtre par marque, carburant, catégorie, statut, contrôle technique (échu, dans les 30 jours, non renseigné), nombre de places (de… à…) et par option : usine (agenouillement, climatisation, portes, etc.), atelier, SAEIV, girouettes, billettique, personnalisation. Chaque choix affiche le nombre de véhicules concernés.
 - Plusieurs choix d'une même catégorie s'additionnent (Iveco ou MAN) ; les cases à cocher d'options exigent toutes les options cochées (Wifi et radio FM) ; les filtres de catégories différentes se combinent.
