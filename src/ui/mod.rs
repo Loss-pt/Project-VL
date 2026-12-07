@@ -3,6 +3,7 @@
 pub mod space_view;
 pub mod system;
 pub mod theme;
+pub mod options_form;
 pub mod widgets;
 pub mod wizard;
 

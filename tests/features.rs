@@ -245,3 +245,13 @@ fn personal_catalog_and_logos() {
     assert!(parcora::logos_data::logo_bytes("citroën").is_some());
     assert!(parcora::logos_data::logo_bytes("inconnue").is_none());
 }
+
+#[test]
+fn bus_catalog_for_transport_manager_wizard() {
+    use parcora::models::VehicleCategory as C;
+    let brands = parcora::catalog::bus_brands();
+    assert!(brands.contains(&"Solaris") && brands.contains(&"Iveco Bus"));
+    let m = parcora::catalog::bus_models("Setra");
+    assert!(m.iter().any(|(n, c)| *n == "S 415 GT" && *c == C::Coach));
+    assert!(parcora::catalog::bus_models("Inconnue").is_empty());
+}

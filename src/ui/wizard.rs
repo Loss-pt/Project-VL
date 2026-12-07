@@ -1,8 +1,10 @@
-//! Assistant « Ajouter un véhicule » (espace Véhicules personnels) : nom, marque (grille avec logos), modèle, informations.
+//! Assistant « Ajouter un véhicule » : Véhicules personnels (nom, marque, modèle, informations) et Transport Manager
+//! (n° de parc, marque, modèle, caractéristiques, options, observation). Marque et modèle se choisissent dans des grilles à logos.
 
 use super::theme::{self, Palette};
 use crate::models::*;
-use crate::personal_catalog as cat;
+use crate::{catalog, personal_catalog as cat};
+use chrono::NaiveDate;
 use eframe::egui::{self, Align2, Color32, FontId, Id, Order, RichText, Sense, Stroke, Ui, Vec2};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -10,11 +12,19 @@ use std::sync::Arc;
 
 pub enum Outcome { Open, Cancel, Done(Box<Vehicle>) }
 
-const STEPS: [&str; 4] = ["Nom", "Marque", "Modèle", "Informations"];
-const KINDS: [(&str, Option<VehicleCategory>); 4] = [("Toutes", None), ("Voitures", Some(VehicleCategory::Car)), ("Motos", Some(VehicleCategory::Motorcycle)), ("Utilitaires", Some(VehicleCategory::Van))];
-const CATS: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode { Personal, Game }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step { Name, Brand, Model, Info, Options, Notes }
+
+const KINDS_PERSONAL: [(&str, Option<VehicleCategory>); 4] = [("Toutes", None), ("Voitures", Some(VehicleCategory::Car)), ("Motos", Some(VehicleCategory::Motorcycle)), ("Utilitaires", Some(VehicleCategory::Van))];
+const KINDS_GAME: [(&str, Option<VehicleCategory>); 4] = [("Toutes", None), ("Bus urbains", Some(VehicleCategory::UrbanBus)), ("Autocars", Some(VehicleCategory::Coach)), ("Midibus", Some(VehicleCategory::Midibus))];
+const CATS_PERSONAL: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
+const CATS_GAME: &[VehicleCategory] = &[VehicleCategory::UrbanBus, VehicleCategory::ArticulatedBus, VehicleCategory::Midibus, VehicleCategory::Coach, VehicleCategory::ServiceVehicle, VehicleCategory::Other];
 
 pub struct VehicleWizard {
+    mode: Mode,
     step: usize,
     name: String,
     brand: Option<String>,
@@ -29,6 +39,11 @@ pub struct VehicleWizard {
     energy: EnergyType,
     status: VehicleStatus,
     notes: String,
+    seats: String,
+    doors: String,
+    ct: String,
+    options: crate::options::Options,
+    existing: Vec<String>,
     search: String,
     kind: Option<VehicleCategory>,
     error: Option<String>,
@@ -55,8 +70,9 @@ fn initials(name: &str) -> String {
 }
 
 impl VehicleWizard {
-    pub fn new(data_folder: PathBuf) -> Self {
-        Self { step: 0, name: String::new(), brand: None, custom_brand: String::new(), model: None, custom_model: String::new(), category: VehicleCategory::Car,
+    /// `existing` : n° de parc déjà utilisés (pour signaler un doublon).
+    pub fn new(data_folder: PathBuf, mode: Mode, existing: Vec<String>) -> Self {
+        Self { mode, step: 0, seats: String::new(), doors: String::new(), ct: String::new(), options: Default::default(), existing, name: String::new(), brand: None, custom_brand: String::new(), model: None, custom_model: String::new(), category: VehicleCategory::Car,
             plate: String::new(), vin: String::new(), year: String::new(), km: String::new(), energy: EnergyType::Diesel, status: VehicleStatus::InService, notes: String::new(),
             search: String::new(), kind: None, error: None, logos: HashMap::new(), folder: data_folder, started: std::time::Instant::now() }
     }
@@ -75,22 +91,48 @@ impl VehicleWizard {
         bytes
     }
 
+    /// Logo dans une tuile carrée arrondie (le logo garde sa forme) ; monogramme coloré si aucun logo n'existe.
     fn draw_logo(&mut self, ui: &mut Ui, brand: &str, size: f32) {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
         match self.logo(brand) {
             Some(bytes) => { egui::Image::from_bytes(format!("bytes://marque-{}", slug(brand)), bytes).fit_to_exact_size(Vec2::splat(size)).paint_at(ui, rect); }
             None => {
-                ui.painter().circle_filled(rect.center(), size / 2.0, monogram_color(brand));
-                ui.painter().text(rect.center(), Align2::CENTER_CENTER, initials(brand), FontId::proportional(size * 0.38), Color32::WHITE);
+                ui.painter().rect_filled(rect.shrink(size * 0.04), size * 0.18, monogram_color(brand));
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, initials(brand), FontId::proportional(size * 0.36), Color32::WHITE);
             }
         }
     }
 
+    fn game(&self) -> bool { self.mode == Mode::Game }
     fn brand_name(&self) -> String { self.brand.clone().unwrap_or_default() }
     fn model_name(&self) -> String { self.model.clone().unwrap_or_default() }
+    fn kinds(&self) -> &'static [(&'static str, Option<VehicleCategory>); 4] { if self.game() { &KINDS_GAME } else { &KINDS_PERSONAL } }
+    fn cats(&self) -> &'static [VehicleCategory] { if self.game() { CATS_GAME } else { CATS_PERSONAL } }
+    fn all_brands(&self) -> Vec<&'static str> { if self.game() { catalog::bus_brands() } else { cat::brand_names() } }
+    fn brand_kinds(&self, b: &str) -> Vec<VehicleCategory> {
+        if self.game() { let mut v = Vec::new(); for (_, c) in catalog::bus_models(b) { if !v.contains(&c) { v.push(c); } } v } else { cat::categories_of(b) }
+    }
+    fn models(&self, b: &str) -> Vec<(&'static str, VehicleCategory)> { if self.game() { catalog::bus_models(b) } else { cat::models_of(b) } }
+    fn auto_category(&self, b: &str, m: &str) -> Option<VehicleCategory> { self.models(b).iter().find(|(x, _)| x.eq_ignore_ascii_case(m.trim())).map(|(_, c)| *c) }
+
+    fn steps(&self) -> &'static [Step] {
+        if self.game() { &[Step::Name, Step::Brand, Step::Model, Step::Info, Step::Options, Step::Notes] } else { &[Step::Name, Step::Brand, Step::Model, Step::Info] }
+    }
+    fn step_label(&self, s: Step) -> &'static str {
+        match s {
+            Step::Name => if self.game() { "N° de parc" } else { "Nom" },
+            Step::Brand => "Marque", Step::Model => "Modèle",
+            Step::Info => if self.game() { "Caractéristiques" } else { "Informations" },
+            Step::Options => "Options", Step::Notes => "Observation",
+        }
+    }
+    fn cur(&self) -> Step { self.steps()[self.step.min(self.steps().len() - 1)] }
+    fn last(&self) -> bool { self.step + 1 >= self.steps().len() }
+    fn id_ok(&self) -> bool { !self.name.trim().is_empty() }
 
     fn can_reach(&self, step: usize) -> bool {
-        match step { 0 => true, 1 => !self.name.trim().is_empty(), 2 => !self.name.trim().is_empty() && self.brand.is_some(), _ => !self.name.trim().is_empty() && self.brand.is_some() && self.model.is_some() }
+        let s = self.steps()[step];
+        match s { Step::Name => true, Step::Brand => self.id_ok(), Step::Model => self.id_ok() && self.brand.is_some(), _ => self.id_ok() && self.brand.is_some() && self.model.is_some() }
     }
 
     pub fn show(&mut self, ctx: &egui::Context, pal: &Palette) -> Outcome {
@@ -119,7 +161,7 @@ impl VehicleWizard {
                 let footer_h = 46.0;
                 let body_h = (ui.available_height() - footer_h).max(120.0);
                 egui::ScrollArea::vertical().max_height(body_h).min_scrolled_height(body_h).auto_shrink([false, false]).show(ui, |ui| {
-                    match self.step { 0 => self.step_name(ui, pal), 1 => self.step_brand(ui, pal), 2 => self.step_model(ui, pal), _ => self.step_info(ui, pal) }
+                    match self.cur() { Step::Name => self.step_name(ui, pal), Step::Brand => self.step_brand(ui, pal), Step::Model => self.step_model(ui, pal), Step::Info => self.step_info(ui, pal), Step::Options => self.step_options(ui, pal), Step::Notes => self.step_notes(ui, pal) }
                 });
                 ui.separator();
                 outcome = self.footer(ui);
@@ -128,26 +170,29 @@ impl VehicleWizard {
     }
 
     fn header(&mut self, ui: &mut Ui, pal: &Palette) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Ajouter un véhicule").size(22.0).strong());
             ui.add_space(20.0);
-            for (i, label) in STEPS.iter().enumerate() {
+            let n = self.steps().len();
+            for i in 0..n {
+                let label = self.step_label(self.steps()[i]);
                 let current = i == self.step; let done = i < self.step;
                 let enabled = self.can_reach(i);
                 let fill = if current { theme::PRIMARY } else if done { theme::SECONDARY } else { pal.surface_alt };
                 let color = if current || done { Color32::WHITE } else { pal.muted };
-                let text = RichText::new(format!("{}  {}", (i + 1).to_string(), label)).color(color).strong();
+                let text = RichText::new(format!("{}  {}", i + 1, label)).color(color).strong();
                 if ui.add_enabled(enabled, egui::Button::new(text).fill(fill).rounding(16.0).min_size(egui::vec2(0.0, 28.0))).clicked() { self.step = i; self.error = None; }
-                if i + 1 < STEPS.len() { ui.label(RichText::new("›").color(pal.muted)); }
+                if i + 1 < n { ui.label(RichText::new("›").color(pal.muted)); }
             }
         });
         // récapitulatif des choix déjà faits
-        if !self.name.trim().is_empty() {
+        if self.id_ok() {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("« {} »", self.name.trim())).strong());
+                let id = self.name.trim().to_string();
+                ui.label(RichText::new(if self.game() { format!("N° {id}") } else { format!("« {id} »") }).strong());
                 if let Some(b) = self.brand.clone() {
-                    ui.label("·"); self.draw_logo(ui, &b, 22.0); ui.label(&b);
+                    ui.label("·"); self.draw_logo(ui, &b, 24.0); ui.label(&b);
                     if let Some(m) = self.model.clone() { ui.label("·"); ui.label(&m); ui.label("·"); ui.label(RichText::new(self.category.label()).color(theme::SECONDARY)); }
                 }
             });
@@ -157,13 +202,22 @@ impl VehicleWizard {
     fn step_name(&mut self, ui: &mut Ui, pal: &Palette) {
         ui.add_space(30.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Comment voulez-vous appeler ce véhicule ?").size(24.0).strong());
+            let (title, sub, hint) = if self.game() {
+                ("Quel est le numéro de parc de ce véhicule ?", "Le numéro qui identifie le véhicule dans votre parc : « 1203 », « B-45 »…", "N° de parc")
+            } else {
+                ("Comment voulez-vous appeler ce véhicule ?", "Un nom qui vous parle : « Clio de Marie », « Moto du week-end »…", "Nom du véhicule")
+            };
+            ui.label(RichText::new(title).size(24.0).strong());
             ui.add_space(6.0);
-            ui.label(RichText::new("Un nom qui vous parle : « Clio de Marie », « Moto du week-end »…").color(pal.muted));
+            ui.label(RichText::new(sub).color(pal.muted));
             ui.add_space(24.0);
-            let r = ui.add(egui::TextEdit::singleline(&mut self.name).id(Id::new("wiz-name")).hint_text(RichText::new("Nom du véhicule").color(pal.muted)).font(FontId::proportional(22.0)).desired_width(460.0).margin(egui::Margin::symmetric(12.0, 10.0)));
+            let r = ui.add(egui::TextEdit::singleline(&mut self.name).id(Id::new("wiz-name")).hint_text(RichText::new(hint).color(pal.muted)).font(FontId::proportional(22.0)).desired_width(460.0).margin(egui::Margin::symmetric(12.0, 10.0)));
             if !r.has_focus() && self.name.is_empty() { r.request_focus(); }
-            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !self.name.trim().is_empty() { self.step = 1; }
+            if self.game() && self.existing.iter().any(|e| e.eq_ignore_ascii_case(self.name.trim())) {
+                ui.add_space(8.0);
+                ui.colored_label(Color32::from_rgb(0xC0, 0x7A, 0x1A), "Ce numéro de parc existe déjà dans votre liste.");
+            }
+            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && self.id_ok() { self.step = 1; }
         });
     }
 
@@ -182,9 +236,9 @@ impl VehicleWizard {
             if !self.search.is_empty() && ui.small_button("×").clicked() { self.search.clear(); }
             if kinds {
                 ui.add_space(12.0);
-                for (label, k) in KINDS {
-                    let on = self.kind == k;
-                    if ui.add(egui::Button::new(RichText::new(label).color(if on { Color32::WHITE } else { pal.text })).fill(if on { theme::PRIMARY } else { pal.surface_alt }).rounding(14.0)).clicked() { self.kind = k; }
+                for (label, k) in self.kinds() {
+                    let on = self.kind == *k;
+                    if ui.add(egui::Button::new(RichText::new(*label).color(if on { Color32::WHITE } else { pal.text })).fill(if on { theme::PRIMARY } else { pal.surface_alt }).rounding(14.0)).clicked() { self.kind = *k; }
                 }
             }
         });
@@ -197,19 +251,20 @@ impl VehicleWizard {
         self.filter_bar(ui, pal, true);
         ui.add_space(8.0);
         let needle = self.search.trim().to_lowercase();
-        let brands: Vec<&str> = cat::brand_names().into_iter()
+        let kind = self.kind;
+        let brands: Vec<&str> = self.all_brands().into_iter()
             .filter(|b| needle.is_empty() || b.to_lowercase().contains(&needle))
-            .filter(|b| self.kind.map_or(true, |k| cat::categories_of(b).contains(&k))).collect();
+            .filter(|b| kind.map_or(true, |k| self.brand_kinds(b).contains(&k))).collect();
         let mut picked: Option<String> = None;
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = egui::vec2(10.0, 10.0);
             for b in &brands {
                 let selected = self.brand.as_deref() == Some(*b);
-                let (rect, resp) = Self::card(ui, pal, egui::vec2(128.0, 112.0), selected);
-                let logo_rect = egui::Rect::from_center_size(rect.center() - egui::vec2(0.0, 12.0), Vec2::splat(64.0));
+                let (rect, resp) = Self::card(ui, pal, egui::vec2(128.0, 118.0), selected);
+                let logo_rect = egui::Rect::from_center_size(rect.center() - egui::vec2(0.0, 13.0), Vec2::splat(68.0));
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(logo_rect));
-                self.draw_logo(&mut child, b, 64.0);
-                ui.painter().text(egui::pos2(rect.center().x, rect.bottom() - 16.0), Align2::CENTER_CENTER, *b, FontId::proportional(14.0), pal.text);
+                self.draw_logo(&mut child, b, 68.0);
+                ui.painter().text(egui::pos2(rect.center().x, rect.bottom() - 15.0), Align2::CENTER_CENTER, *b, FontId::proportional(14.0), pal.text);
                 if resp.clicked() { picked = Some(b.to_string()); }
             }
         });
@@ -223,16 +278,16 @@ impl VehicleWizard {
         });
         if let Some(b) = picked {
             if self.brand.as_deref() != Some(b.as_str()) { self.model = None; self.custom_model.clear(); }
-            self.brand = Some(b); self.search.clear(); self.step = 2; self.error = None;
+            self.brand = Some(b); self.search.clear(); self.step += 1; self.error = None;
         }
     }
 
     fn step_model(&mut self, ui: &mut Ui, pal: &Palette) {
         let brand = self.brand_name();
-        let models = cat::models_of(&brand);
+        let models = self.models(&brand);
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            self.draw_logo(ui, &brand, 40.0);
+            self.draw_logo(ui, &brand, 44.0);
             ui.label(RichText::new(format!("Quel modèle de {brand} ?")).size(22.0).strong());
         });
         ui.add_space(6.0);
@@ -255,39 +310,68 @@ impl VehicleWizard {
         ui.horizontal_wrapped(|ui| {
             ui.label("Votre modèle n'est pas dans la liste ?");
             ui.add(egui::TextEdit::singleline(&mut self.custom_model).id(Id::new("wiz-cmodel")).hint_text(RichText::new("Saisir le modèle").color(pal.muted)).desired_width(220.0));
-            egui::ComboBox::from_id_salt("wiz-custom-cat").selected_text(self.category.label()).show_ui(ui, |ui| { for c in CATS { ui.selectable_value(&mut self.category, *c, c.label()); } });
+            let cats = self.cats();
+            egui::ComboBox::from_id_salt("wiz-custom-cat").selected_text(self.category.label()).show_ui(ui, |ui| { for c in cats { ui.selectable_value(&mut self.category, *c, c.label()); } });
             if ui.add_enabled(!self.custom_model.trim().is_empty(), egui::Button::new("Utiliser ce modèle")).clicked() { picked = Some((self.custom_model.trim().to_string(), self.category)); }
         });
         if let Some((m, c)) = picked {
-            self.model = Some(m); self.category = c; self.search.clear(); self.step = 3; self.error = None;
-            if c == VehicleCategory::Motorcycle { self.energy = EnergyType::Petrol; }
+            self.model = Some(m); self.category = c; self.search.clear(); self.step += 1; self.error = None;
+            if !self.game() && c == VehicleCategory::Motorcycle { self.energy = EnergyType::Petrol; }
         }
     }
 
     fn step_info(&mut self, ui: &mut Ui, pal: &Palette) {
         ui.add_space(8.0);
-        ui.label(RichText::new("Dernières informations").size(22.0).strong());
-        ui.label(RichText::new("Tout est facultatif sauf le nom : vous pourrez compléter plus tard dans le tableau.").color(pal.muted));
+        ui.label(RichText::new(if self.game() { "Caractéristiques du véhicule" } else { "Dernières informations" }).size(22.0).strong());
+        ui.label(RichText::new(if self.game() { "Tout est facultatif : vous pourrez compléter plus tard dans le tableau." } else { "Tout est facultatif sauf le nom : vous pourrez compléter plus tard dans le tableau." }).color(pal.muted));
         ui.add_space(12.0);
+        let auto = self.auto_category(&self.brand_name(), &self.model_name()).map_or(false, |c| c == self.category);
+        let hint = |t: &'static str| RichText::new(t).color(pal.muted);
         egui::Grid::new("wiz-info").num_columns(2).spacing([20.0, 12.0]).show(ui, |ui| {
             ui.label("Catégorie");
             ui.horizontal(|ui| {
-                egui::ComboBox::from_id_salt("wiz-cat").selected_text(self.category.label()).show_ui(ui, |ui| { for c in CATS { ui.selectable_value(&mut self.category, *c, c.label()); } });
-                ui.label(RichText::new(if cat::category_of(&self.brand_name(), &self.model_name()).map_or(false, |c| c == self.category) { "déduite automatiquement du modèle" } else { "" }).color(pal.muted).small());
+                let cats = self.cats();
+                egui::ComboBox::from_id_salt("wiz-cat").selected_text(self.category.label()).show_ui(ui, |ui| { for c in cats { ui.selectable_value(&mut self.category, *c, c.label()); } });
+                ui.label(RichText::new(if auto { "déduite automatiquement du modèle" } else { "" }).color(pal.muted).small());
             });
             ui.end_row();
-            ui.label("Immatriculation"); ui.add(egui::TextEdit::singleline(&mut self.plate).hint_text(RichText::new("AB-123-CD").color(pal.muted)).desired_width(260.0)); ui.end_row();
-            ui.label("Numéro de série (VIN)"); ui.add(egui::TextEdit::singleline(&mut self.vin).hint_text(RichText::new("17 caractères").color(pal.muted)).desired_width(260.0)); ui.end_row();
-            ui.label("Année"); ui.add(egui::TextEdit::singleline(&mut self.year).hint_text(RichText::new("2019").color(pal.muted)).desired_width(120.0)); ui.end_row();
-            ui.label("Kilométrage actuel"); ui.add(egui::TextEdit::singleline(&mut self.km).hint_text(RichText::new("0").color(pal.muted)).desired_width(160.0)); ui.end_row();
-            ui.label("Énergie");
-            egui::ComboBox::from_id_salt("wiz-energy").selected_text(self.energy.label()).show_ui(ui, |ui| { for e in EnergyType::ALL { ui.selectable_value(&mut self.energy, *e, e.label()); } });
-            ui.end_row();
-            ui.label("Statut");
-            egui::ComboBox::from_id_salt("wiz-status").selected_text(self.status.label()).show_ui(ui, |ui| { for s in VehicleStatus::ALL { ui.selectable_value(&mut self.status, *s, s.label()); } });
-            ui.end_row();
-            ui.label("Notes"); ui.add(egui::TextEdit::multiline(&mut self.notes).desired_rows(3).desired_width(420.0)); ui.end_row();
+            if self.game() {
+                ui.label("Places assises"); ui.add(egui::TextEdit::singleline(&mut self.seats).hint_text(hint("ex. 35")).desired_width(120.0)); ui.end_row();
+                ui.label("Portes"); ui.add(egui::TextEdit::singleline(&mut self.doors).hint_text(hint("ex. 3")).desired_width(120.0)); ui.end_row();
+                ui.label("Carburant");
+                egui::ComboBox::from_id_salt("wiz-energy").selected_text(self.energy.label()).show_ui(ui, |ui| { for e in EnergyType::ALL { ui.selectable_value(&mut self.energy, *e, e.label()); } });
+                ui.end_row();
+                ui.label("Date limite du contrôle technique"); ui.add(egui::TextEdit::singleline(&mut self.ct).hint_text(hint("jj/mm/aaaa")).desired_width(160.0)); ui.end_row();
+            } else {
+                ui.label("Immatriculation"); ui.add(egui::TextEdit::singleline(&mut self.plate).hint_text(hint("AB-123-CD")).desired_width(260.0)); ui.end_row();
+                ui.label("Numéro de série (VIN)"); ui.add(egui::TextEdit::singleline(&mut self.vin).hint_text(hint("17 caractères")).desired_width(260.0)); ui.end_row();
+                ui.label("Année"); ui.add(egui::TextEdit::singleline(&mut self.year).hint_text(hint("2019")).desired_width(120.0)); ui.end_row();
+                ui.label("Kilométrage actuel"); ui.add(egui::TextEdit::singleline(&mut self.km).hint_text(hint("0")).desired_width(160.0)); ui.end_row();
+                ui.label("Énergie");
+                egui::ComboBox::from_id_salt("wiz-energy").selected_text(self.energy.label()).show_ui(ui, |ui| { for e in EnergyType::ALL { ui.selectable_value(&mut self.energy, *e, e.label()); } });
+                ui.end_row();
+                ui.label("Statut");
+                egui::ComboBox::from_id_salt("wiz-status").selected_text(self.status.label()).show_ui(ui, |ui| { for s in VehicleStatus::ALL { ui.selectable_value(&mut self.status, *s, s.label()); } });
+                ui.end_row();
+                ui.label("Notes"); ui.add(egui::TextEdit::multiline(&mut self.notes).desired_rows(3).desired_width(420.0)); ui.end_row();
+            }
         });
+    }
+
+    fn step_options(&mut self, ui: &mut Ui, pal: &Palette) {
+        ui.add_space(8.0);
+        ui.label(RichText::new("Options du véhicule").size(22.0).strong());
+        ui.label(RichText::new("Options d'usine, d'atelier, SAEIV, girouettes, billettique, personnalisation. Facultatif : passez à l'étape suivante si le véhicule n'en a pas.").color(pal.muted));
+        ui.add_space(10.0);
+        super::options_form::options_form(ui, &mut self.options);
+    }
+
+    fn step_notes(&mut self, ui: &mut Ui, pal: &Palette) {
+        ui.add_space(8.0);
+        ui.label(RichText::new("Observation").size(22.0).strong());
+        ui.label(RichText::new("Une remarque sur ce véhicule (facultatif).").color(pal.muted));
+        ui.add_space(12.0);
+        ui.add(egui::TextEdit::multiline(&mut self.notes).id(Id::new("wiz-notes")).hint_text(RichText::new("Observation").color(pal.muted)).desired_rows(8).desired_width(f32::INFINITY));
     }
 
     fn footer(&mut self, ui: &mut Ui) -> Outcome {
@@ -298,10 +382,11 @@ impl VehicleWizard {
             if let Some(e) = &self.error { ui.colored_label(Color32::from_rgb(0xC0, 0x39, 0x2B), e); }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let primary = |t: &str| egui::Button::new(RichText::new(t).color(Color32::WHITE).strong()).fill(theme::PRIMARY).min_size(egui::vec2(150.0, 30.0));
-                match self.step {
-                    0 => { if ui.add_enabled(!self.name.trim().is_empty(), primary("Suivant ▶")).clicked() { self.step = 1; } }
-                    1 | 2 => { if ui.add_enabled(self.can_reach(self.step + 1), primary("Suivant ▶")).clicked() { self.step += 1; } }
-                    _ => { if ui.add(primary("Ajouter le véhicule")).clicked() { match self.build() { Ok(v) => outcome = Outcome::Done(Box::new(v)), Err(e) => self.error = Some(e) } } }
+                if self.last() {
+                    if ui.add(primary("Ajouter le véhicule")).clicked() { match self.build() { Ok(v) => outcome = Outcome::Done(Box::new(v)), Err(e) => self.error = Some(e) } }
+                } else {
+                    let ok = self.can_reach(self.step + 1);
+                    if ui.add_enabled(ok, primary("Suivant ▶")).clicked() { self.step += 1; self.error = None; }
                 }
                 if self.step > 0 && ui.button("◀ Retour").clicked() { self.step -= 1; self.error = None; }
             });
@@ -310,9 +395,21 @@ impl VehicleWizard {
     }
 
     fn build(&self) -> Result<Vehicle, String> {
+        let opt = |s: &str| { let t = s.trim(); (!t.is_empty()).then(|| t.to_string()) };
+        if self.game() {
+            let num = |s: &str, what: &str| -> Result<Option<i64>, String> {
+                let t = s.trim(); if t.is_empty() { return Ok(None); }
+                t.parse::<i64>().ok().filter(|n| *n >= 0).map(Some).ok_or_else(|| format!("{what} : nombre entier attendu."))
+            };
+            let seats = num(&self.seats, "Places assises")?;
+            let doors = num(&self.doors, "Portes")?;
+            let ct = if self.ct.trim().is_empty() { None } else { Some(super::widgets::parse_date(&self.ct).ok().flatten().ok_or("Date limite CT : utilisez jj/mm/aaaa.")?) };
+            let ct: Option<NaiveDate> = ct;
+            return Ok(Vehicle { fleet_number: opt(&self.name), brand: self.brand.clone(), model: self.model.clone(), category: self.category, seats_sitting: seats, doors, energy: self.energy,
+                ct_due: ct, options: self.options.clone(), notes: opt(&self.notes), ..Vehicle::default() });
+        }
         let year = if self.year.trim().is_empty() { None } else { match self.year.trim().parse::<i64>() { Ok(y) if (1885..=2100).contains(&y) => Some(y), _ => return Err("L'année doit être un nombre entre 1885 et 2100.".into()) } };
         let mileage = if self.km.trim().is_empty() { 0 } else { match self.km.trim().replace([' ', '\u{a0}'], "").parse::<i64>() { Ok(k) if k >= 0 => k, _ => return Err("Le kilométrage doit être un nombre positif.".into()) } };
-        let opt = |s: &str| { let t = s.trim(); (!t.is_empty()).then(|| t.to_string()) };
         Ok(Vehicle { name: self.name.trim().to_string(), brand: self.brand.clone(), model: self.model.clone(), category: self.category, plate: opt(&self.plate), vin: opt(&self.vin),
             year, mileage, energy: self.energy, status: self.status, notes: opt(&self.notes), ..Vehicle::default() })
     }

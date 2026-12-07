@@ -96,3 +96,20 @@ pub fn models(c: VehicleCategory, brand: Option<&str>) -> Vec<String> {
     }
     sorted_unique(all)
 }
+
+/// Marques de bus / autocars / midibus (assistant d'ajout Transport Manager).
+pub fn bus_brands() -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = BUSES.iter().map(|b| b.name).collect();
+    v.sort_by_key(|n| n.to_lowercase());
+    v
+}
+
+/// Modèles d'une marque de bus, avec la catégorie qui en découle.
+pub fn bus_models(brand: &str) -> Vec<(&'static str, VehicleCategory)> {
+    let Some(b) = BUSES.iter().find(|b| b.name.eq_ignore_ascii_case(brand.trim())) else { return Vec::new() };
+    let mut v: Vec<(&'static str, VehicleCategory)> = Vec::new();
+    for (list, cat) in [(b.urban, VehicleCategory::UrbanBus), (b.coach, VehicleCategory::Coach), (b.midi, VehicleCategory::Midibus)] {
+        for m in list { if !v.iter().any(|(x, _)| x.eq_ignore_ascii_case(m)) { v.push((m, cat)); } }
+    }
+    v
+}
