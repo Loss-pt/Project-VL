@@ -231,7 +231,10 @@ fn personal_catalog_and_logos() {
     use parcora::models::VehicleCategory as C;
     use parcora::personal_catalog as cat;
     let brands = cat::brand_names();
-    assert!(brands.len() >= 90, "{} marques", brands.len());
+    assert!(brands.len() >= 130, "{} marques", brands.len());
+    assert_eq!(cat::category_of("MAN", "TGE"), Some(C::Van));
+    assert_eq!(cat::category_of("Iveco", "Daily"), Some(C::Van));
+    assert_eq!(cat::category_of("DAF", "XF"), Some(C::Van));
     assert!(brands.iter().all(|b| !cat::models_of(b).is_empty()), "marque sans modèle");
     assert_eq!(cat::category_of("Renault", "Clio"), Some(C::Car));
     assert_eq!(cat::category_of("Kawasaki", "Z650"), Some(C::Motorcycle));

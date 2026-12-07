@@ -2,6 +2,10 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.11.1 - 7 décembre 2026
+- Assistant d'ajout de véhicule : catalogue élargi aux utilitaires et poids lourds (MAN, DAF, Scania, Renault Trucks, Iveco, Mercedes, Isuzu, Fuso, Hino, Maxus, LDV, DFSK, Foton, JAC, Tata, Ram, GMC, Freightliner, Kenworth, Peterbilt, Mack, etc.) et nouveaux modèles d'utilitaires pour les marques déjà présentes (Ford, Fiat, Citroën, Peugeot, Renault, Opel, Volkswagen, Toyota, Nissan, Hyundai, Kia…). Le catalogue compte 138 marques.
+- Logos : 95 marques ont maintenant leur logo (Kawasaki, Triumph, Piaggio, Aprilia, MAN, DAF, Scania, Ram, GMC, Lada, etc.). Les autres gardent une pastille aux initiales.
+
 ## 0.11.0 - 7 décembre 2026
 - Véhicules personnels : « Ajouter un véhicule » ouvre un assistant en grande fenêtre : nom, puis marque (grille avec logos, recherche et filtres Voitures / Motos / Utilitaires), puis modèle, puis immatriculation, VIN, année, kilométrage, énergie, statut et notes. La catégorie est déduite automatiquement du modèle.
 - Catalogue de 97 marques et de centaines de modèles (voitures, motos et scooters, utilitaires) ; saisie libre possible pour une marque ou un modèle absent.
