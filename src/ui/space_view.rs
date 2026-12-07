@@ -38,6 +38,9 @@ pub enum SpaceEvent { None, Back }
 
 enum Export { Excel, Report, Vehicle(i64) }
 
+/// Une proposition de fusion : `keep` (le plus ancien) absorbe `other`.
+struct MergeRow { keep: i64, other: i64, selected: bool, use_other_number: bool }
+
 pub struct SpaceView {
     pub space: Space,
     conn: Connection,
@@ -49,6 +52,7 @@ pub struct SpaceView {
     last_save: Instant,
     import: Option<ImportResult>,
     tm_browser: Option<std::process::Child>,
+    merge: Option<Vec<MergeRow>>,
     search: String,
     tab_at: Instant,
     options_for: Option<(usize, usize)>,
@@ -81,7 +85,7 @@ impl SpaceView {
         let mut data = db::load_all(&conn)?;
         // Véhicules personnels : les interventions existantes sont regroupées dans le plan d'entretien
         let migrated = if space == Space::Personal { data.merge_interventions_into_plans() } else { 0 };
-        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
+        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, merge: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
         if migrated > 0 { if view.save() { view.status = format!("{migrated} intervention(s) regroupée(s) dans le plan d'entretien."); } }
         Ok(view)
     }
@@ -111,6 +115,7 @@ impl SpaceView {
             ui.label(RichText::new(self.space.label()).size(22.0).strong());
             if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).on_hover_text("Ctrl+S").clicked() { self.save(); }
             if ui.button("Importer (CSV / Excel / page Transport Manager)…").clicked() { self.pick_import(); }
+            if ui.button("Fusionner les doublons…").on_hover_text("Cherche les véhicules en double (même n° de parc, ou « 723 » et « 723 Solaris… ») et propose de les rassembler").clicked() { self.open_merge(true); }
             if self.space == Space::Game {
                 let running = self.tm_browser.is_some();
                 if ui.add_enabled(!running, egui::Button::new("Récupérer depuis Transport Manager…")).on_hover_text("Ouvre le site dans une fenêtre : connectez-vous, ouvrez la liste des véhicules et cliquez sur le bouton bleu. Parcora lit chaque fiche (places, portes, kilométrage, CT…).").clicked() { self.start_tm_browser(); }
@@ -162,6 +167,7 @@ impl SpaceView {
         });
 
         self.import_window(ctx);
+        self.merge_window(ctx);
         self.options_window(ctx);
         self.preview_window(ctx);
         if let Some(w) = self.wizard.as_mut() {
@@ -200,6 +206,60 @@ impl SpaceView {
                 if let Ok(e) = std::fs::read_to_string(dir.join("erreur.txt")) { self.status_is_error = true; self.status = e; return; }
                 if !dir.join("liste.htm").exists() { self.status_is_error = false; self.status = "Navigateur fermé sans récupération.".into(); return; }
                 self.import = Some(crate::tm_page::import_dir(&dir, default_category(self.space)));
+            }
+        }
+    }
+
+    // ---------- fusion des doublons ----------
+    fn open_merge(&mut self, announce: bool) {
+        if !self.save() { return; }
+        let pairs = self.data.find_duplicates();
+        if pairs.is_empty() {
+            if announce { self.status_is_error = false; self.status = "Aucun doublon trouvé.".into(); }
+            return;
+        }
+        self.merge = Some(pairs.into_iter().map(|(keep, other)| MergeRow { keep, other, selected: true, use_other_number: false }).collect());
+    }
+
+    fn merge_window(&mut self, ctx: &egui::Context) {
+        let Some(mut rows) = self.merge.take() else { return };
+        let describe = |data: &SpaceData, id: i64| data.vehicle(id).map(|v| {
+            let n = v.fleet_number.as_deref().unwrap_or("").trim().to_string();
+            let bm = [v.brand.as_deref(), v.model.as_deref()].iter().flatten().map(|s| s.trim()).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
+            let km = if v.mileage > 0 { format!(", {} km", v.mileage) } else { String::new() };
+            format!("{}{}{}", if n.is_empty() { "(sans n° de parc)".to_string() } else { n }, if bm.is_empty() { String::new() } else { format!(" - {bm}") }, km)
+        }).unwrap_or_default();
+        let labels: Vec<(String, String)> = rows.iter().map(|r| (describe(&self.data, r.keep), describe(&self.data, r.other))).collect();
+        let mut decision: Option<bool> = None;
+        egui::Window::new("Doublons trouvés").collapsible(false).resizable(true).default_width(640.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            ui.label(format!("{} doublon(s) probable(s). Cochez ceux à rassembler : le véhicule le plus ancien est conservé, complété par l'autre, et ses entretiens, pleins et documents sont réunis.", rows.len()));
+            ui.add_space(6.0);
+            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                for (r, (a, b)) in rows.iter_mut().zip(&labels) {
+                    ui.group(|ui| {
+                        ui.set_width(ui.available_width());
+                        ui.checkbox(&mut r.selected, "Fusionner ces deux véhicules");
+                        ui.label(RichText::new("N° de parc à garder :").small());
+                        ui.radio_value(&mut r.use_other_number, false, a.as_str());
+                        ui.radio_value(&mut r.use_other_number, true, b.as_str());
+                    });
+                    ui.add_space(4.0);
+                }
+            });
+            ui.add_space(8.0);
+            let n = rows.iter().filter(|r| r.selected).count();
+            ui.horizontal(|ui| {
+                if ui.add_enabled(n > 0, egui::Button::new(RichText::new(format!("Fusionner ({n})")).color(Color32::WHITE)).fill(theme::PRIMARY)).clicked() { decision = Some(true); }
+                if ui.button("Ne pas fusionner").clicked() { decision = Some(false); }
+            });
+        });
+        match decision {
+            None => self.merge = Some(rows),
+            Some(false) => {}
+            Some(true) => {
+                let mut done = 0;
+                for r in rows.iter().filter(|r| r.selected) { if self.data.merge_vehicles(r.keep, r.other, r.use_other_number) { done += 1; } }
+                if self.save() { self.status = format!("{done} doublon(s) fusionné(s)."); }
             }
         }
     }
@@ -316,7 +376,7 @@ impl SpaceView {
                 let mut parts = vec![format!("{k} véhicule(s) ajouté(s)")];
                 if updated > 0 { parts.push(format!("{updated} mis à jour")); }
                 if skipped > 0 { parts.push(format!("{skipped} ignoré(s) car le n° de parc existe déjà")); }
-                if self.save() { self.status = parts.join(", ") + "."; }
+                if self.save() { self.status = parts.join(", ") + "."; self.open_merge(false); }
             }
         }
     }

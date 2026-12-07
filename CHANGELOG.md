@@ -2,6 +2,10 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.16.0 - 7 décembre 2026
+- Fusion des doublons : nouveau bouton « Fusionner les doublons… » dans chaque espace. Le logiciel repère les véhicules en double (même n° de parc, ou « 723 » et « 723 Solaris Tjrs en panne ») et ouvre une fenêtre de confirmation : on coche les couples à rassembler et on choisit le n° de parc à garder. Le véhicule le plus ancien est conservé et complété par l'autre (marque, modèle, places, portes, options, kilométrage et CT les plus récents, notes réunies) ; ses entretiens, pleins, pannes et documents sont rattachés au véhicule conservé. Deux véhicules de marques différentes ne sont jamais proposés.
+- Cette fenêtre s'ouvre aussi toute seule après un import ou une récupération depuis Transport Manager quand des doublons sont détectés.
+
 ## 0.15.1 - 7 décembre 2026
 - Récupération Transport Manager : un véhicule dont le libellé du site est long (« 723 Solaris Tjrs en panne », « 344 … ») est maintenant reconnu quand le logiciel ne contient que « 723 » ou « 344 », au lieu d'être ajouté en double sans mise à jour. La correspondance par début de libellé n'est utilisée que si elle est unique.
 

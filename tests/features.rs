@@ -340,3 +340,36 @@ fn transport_manager_matches_long_fleet_labels() {
     // « 051 e » existe déjà en entier : le site « 051 » ne doit pas le prendre
     assert_eq!(parcora::tm_page::find_existing(&existing, "051", &incoming), None);
 }
+
+#[test]
+fn duplicate_vehicles_are_found_and_merged_with_their_records() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SpaceStore { folder: dir.path().to_path_buf() };
+    let mut conn = store.open(Space::Game).unwrap();
+    let mut d = SpaceData::default();
+    d.vehicles.push(Vehicle { fleet_number: Some("723".into()), notes: Some("à surveiller".into()), mileage: 500_000, ..Vehicle::default() });
+    d.vehicles.push(Vehicle { fleet_number: Some("723 Solaris Tjrs en panne".into()), brand: Some("Iveco".into()), model: Some("Urbanway 18".into()), mileage: 501_048, seats_sitting: Some(40),
+        options: [("clim".to_string(), "Climatisation".to_string())].into_iter().collect(), ..Vehicle::default() });
+    d.vehicles.push(Vehicle { fleet_number: Some("051".into()), brand: Some("Mercedes".into()), ..Vehicle::default() });
+    d.vehicles.push(Vehicle { fleet_number: Some("051 E".into()), brand: Some("Iveco".into()), ..Vehicle::default() }); // autre marque : pas un doublon
+    d.vehicles.push(Vehicle { fleet_number: Some("12".into()), ..Vehicle::default() });
+    d.vehicles.push(Vehicle { fleet_number: Some("123".into()), ..Vehicle::default() });
+    save_all(&mut conn, &mut d).unwrap();
+    let (keep, other) = (d.vehicles[0].id, d.vehicles[1].id);
+    assert_eq!(d.find_duplicates(), vec![(keep, other)]);
+    d.fuel.push(FuelEntry { vehicle_id: other, quantity: 40.0, amount: 60.0, mileage: 501_000, ..FuelEntry::default() });
+    save_all(&mut conn, &mut d).unwrap();
+
+    assert!(d.merge_vehicles(keep, other, false));
+    save_all(&mut conn, &mut d).unwrap();
+    let back = load_all(&conn).unwrap();
+    assert_eq!(back.vehicles.len(), 5);
+    let v = back.vehicle(keep).unwrap();
+    assert_eq!(v.fleet_number.as_deref(), Some("723"));
+    assert_eq!((v.brand.as_deref(), v.model.as_deref(), v.mileage, v.seats_sitting), (Some("Iveco"), Some("Urbanway 18"), 501_048, Some(40)));
+    assert_eq!(v.notes.as_deref(), Some("à surveiller"));
+    assert_eq!(v.options.get("clim").map(|s| s.as_str()), Some("Climatisation"));
+    assert_eq!(back.fuel.len(), 1, "le plein rattaché au doublon doit survivre");
+    assert_eq!(back.fuel[0].vehicle_id, keep);
+    assert!(back.find_duplicates().is_empty());
+}

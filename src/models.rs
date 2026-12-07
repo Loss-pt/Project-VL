@@ -191,7 +191,70 @@ pub struct SpaceData {
     pub breakdowns: Vec<Breakdown>,
 }
 
+/// Clé de comparaison d'un n° de parc : minuscules, sans espaces autour ; vide si absent.
+pub fn fleet_key(v: &Vehicle) -> String { v.fleet_number.as_deref().unwrap_or("").trim().to_lowercase() }
+
+/// Deux n° de parc désignent le même véhicule s'ils sont identiques, ou si l'un est le début de l'autre suivi d'un espace
+/// (« 723 » et « 723 Solaris Tjrs en panne »).
+pub fn same_fleet_label(a: &str, b: &str) -> bool {
+    if a.is_empty() || b.is_empty() { return false; }
+    let starts = |long: &str, short: &str| long.len() > short.len() && long.starts_with(short) && long[short.len()..].starts_with(' ');
+    a == b || starts(a, b) || starts(b, a)
+}
+
 impl SpaceData {
+    /// Doublons probables : couples (id le plus ancien, id le plus récent). Un véhicule n'apparaît que dans un couple.
+    /// Deux véhicules dont les marque et modèle sont tous deux renseignés et différents ne sont pas des doublons.
+    pub fn find_duplicates(&self) -> Vec<(i64, i64)> {
+        let compatible = |a: &Option<String>, b: &Option<String>| match (a, b) {
+            (Some(x), Some(y)) if !x.trim().is_empty() && !y.trim().is_empty() => x.trim().to_lowercase() == y.trim().to_lowercase(),
+            _ => true,
+        };
+        let mut used = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        for (i, a) in self.vehicles.iter().enumerate() {
+            for b in self.vehicles.iter().skip(i + 1) {
+                if a.id == 0 || b.id == 0 || used.contains(&a.id) || used.contains(&b.id) { continue; }
+                if !same_fleet_label(&fleet_key(a), &fleet_key(b)) || !compatible(&a.brand, &b.brand) || !compatible(&a.model, &b.model) { continue; }
+                used.insert(a.id); used.insert(b.id);
+                out.push(if a.id < b.id { (a.id, b.id) } else { (b.id, a.id) });
+            }
+        }
+        out
+    }
+
+    /// Fusionne `other` dans `keep` : les champs vides de `keep` sont complétés, le kilométrage et la date de CT les plus récents sont
+    /// gardés, les options manquantes ajoutées, les notes réunies, et tout ce qui était rattaché à `other` (documents, entretiens,
+    /// pleins, pannes, plans) passe à `keep`. `other` disparaît. `use_other_number` : garder le n° de parc de `other`.
+    pub fn merge_vehicles(&mut self, keep: i64, other: i64, use_other_number: bool) -> bool {
+        if keep == other { return false; }
+        let (Some(ki), Some(oi)) = (self.vehicles.iter().position(|v| v.id == keep), self.vehicles.iter().position(|v| v.id == other)) else { return false };
+        let o = self.vehicles.remove(oi);
+        let ki = if oi < ki { ki - 1 } else { ki };
+        let k = &mut self.vehicles[ki];
+        let blank = |s: &Option<String>| s.as_deref().map_or(true, |t| t.trim().is_empty());
+        if use_other_number && !blank(&o.fleet_number) { k.fleet_number = o.fleet_number.clone(); }
+        if k.name.trim().is_empty() { k.name = o.name.clone(); }
+        for (a, b) in [(&mut k.fleet_number, &o.fleet_number), (&mut k.brand, &o.brand), (&mut k.model, &o.model), (&mut k.plate, &o.plate), (&mut k.vin, &o.vin), (&mut k.euro_norm, &o.euro_norm)] {
+            if blank(a) { *a = b.clone(); }
+        }
+        k.year = k.year.or(o.year); k.seats_sitting = k.seats_sitting.or(o.seats_sitting); k.seats_standing = k.seats_standing.or(o.seats_standing);
+        k.doors = k.doors.or(o.doors); k.purchase_price = k.purchase_price.or(o.purchase_price); k.purchase_date = k.purchase_date.or(o.purchase_date);
+        k.wear = k.wear.or(o.wear); k.comfort = k.comfort.or(o.comfort); k.owner_id = k.owner_id.or(o.owner_id);
+        k.mileage = k.mileage.max(o.mileage);
+        k.ct_due = match (k.ct_due, o.ct_due) { (Some(a), Some(b)) => Some(a.max(b)), (a, b) => a.or(b) };
+        for (key, val) in &o.options { k.options.entry(key.clone()).or_insert_with(|| val.clone()); }
+        k.notes = match (k.notes.clone().filter(|t| !t.trim().is_empty()), o.notes.clone().filter(|t| !t.trim().is_empty())) {
+            (Some(a), Some(b)) if a.trim() != b.trim() => Some(format!("{}\n{}", a.trim(), b.trim())), (a, b) => a.or(b),
+        };
+        for d in self.documents.iter_mut().filter(|d| d.vehicle_id == other) { d.vehicle_id = keep; }
+        for d in self.plans.iter_mut().filter(|d| d.vehicle_id == other) { d.vehicle_id = keep; }
+        for d in self.interventions.iter_mut().filter(|d| d.vehicle_id == other) { d.vehicle_id = keep; }
+        for d in self.fuel.iter_mut().filter(|d| d.vehicle_id == other) { d.vehicle_id = keep; }
+        for d in self.breakdowns.iter_mut().filter(|d| d.vehicle_id == other) { d.vehicle_id = keep; }
+        true
+    }
+
     pub fn vehicle(&self, id: i64) -> Option<&Vehicle> { self.vehicles.iter().find(|v| v.id == id) }
 }
 
