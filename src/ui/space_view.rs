@@ -53,6 +53,7 @@ pub struct SpaceView {
     import: Option<ImportResult>,
     tm_browser: Option<std::process::Child>,
     merge: Option<Vec<MergeRow>>,
+    filter: std::cell::RefCell<super::filters::VehicleFilter>,
     search: String,
     tab_at: Instant,
     options_for: Option<(usize, usize)>,
@@ -85,7 +86,7 @@ impl SpaceView {
         let mut data = db::load_all(&conn)?;
         // Véhicules personnels : les interventions existantes sont regroupées dans le plan d'entretien
         let migrated = if space == Space::Personal { data.merge_interventions_into_plans() } else { 0 };
-        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, merge: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
+        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, merge: None, filter: Default::default(), search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
         if migrated > 0 { if view.save() { view.status = format!("{migrated} intervention(s) regroupée(s) dans le plan d'entretien."); } }
         Ok(view)
     }
@@ -385,11 +386,18 @@ impl SpaceView {
     fn vehicle_choices(&self) -> Vec<(i64, String)> { self.data.vehicles.iter().map(|v| (v.id, v.display())).collect() }
     fn vehicles_tab(&mut self, ui: &mut Ui) {
         let space = self.space;
-        let veh_filter = |v: &Vehicle, q: &str| contains(&v.display(), q) || contains_opt(&v.fleet_number, q) || contains_opt(&v.plate, q) || contains_opt(&v.notes, q) || contains_opt(&v.brand, q) || contains_opt(&v.model, q);
+        let veh_filter = |v: &Vehicle, q: &str| contains(&v.display(), q) || contains_opt(&v.fleet_number, q) || contains_opt(&v.plate, q) || contains_opt(&v.notes, q) || contains_opt(&v.brand, q) || contains_opt(&v.model, q)
+            || contains(&crate::options::summary(&v.options), q);
+        let stats = if self.filter.borrow().open { super::filters::Stats::compute(&self.data.vehicles) } else { Default::default() };
+        let snapshot = self.filter.borrow().clone();
+        let filter = &self.filter;
+        let mut toolbar = |ui: &mut Ui| filter.borrow_mut().button(ui);
+        let mut panel = |ui: &mut Ui| filter.borrow_mut().panel(ui, &stats);
+        let keep = |v: &Vehicle| snapshot.matches(v);
         let new_vehicle = move || Vehicle { category: default_category(space), ..Vehicle::default() };
         let mut open_options: Option<Id> = None;
         match space {
-            Space::Game => editable_table(ui, "veh-game",
+            Space::Game => editable_table_f(ui, "veh-game",
                 &[("N° de parc", 90.0), ("Marque", 160.0), ("Modèle", 190.0), ("Places", 70.0), ("Portes", 70.0), ("Carburant", 110.0), ("Date limite CT", 120.0), ("Options", 130.0), ("Observation", 320.0)],
                 &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
@@ -405,8 +413,8 @@ impl SpaceView {
                         if ui.button(if n == 0 { "Options…".to_string() } else { format!("Options ({n})…") }).on_hover_text("Options d'usine, d'atelier, SAEIV, girouettes, billettique, personnalisation").clicked() { open_options = Some(id); }
                     }
                     _ => opt_text_cell(ui, &mut v.notes),
-                }),
-            Space::Personal => editable_table(ui, "veh-perso",
+                }, &mut toolbar, &mut panel, &keep),
+            Space::Personal => editable_table_f(ui, "veh-perso",
                 &[("Nom", 140.0), ("Marque", 110.0), ("Modèle", 120.0), ("Catégorie", 110.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Statut", 120.0), ("Notes", 220.0)],
                 &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
@@ -421,8 +429,8 @@ impl SpaceView {
                     8 => enum_combo(ui, id, &mut v.energy, EnergyType::ALL, |x| x.label()),
                     9 => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
                     _ => opt_text_cell(ui, &mut v.notes),
-                }),
-            Space::Fleet => editable_table(ui, "veh-fleet",
+                }, &mut toolbar, &mut panel, &keep),
+            Space::Fleet => editable_table_f(ui, "veh-fleet",
                 &[("N° parc", 80.0), ("Catégorie", 150.0), ("Marque", 160.0), ("Modèle", 190.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Assises", 70.0), ("Debout", 70.0), ("Norme Euro", 90.0), ("Statut", 120.0)],
                 &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
@@ -439,7 +447,7 @@ impl SpaceView {
                     10 => opt_int_cell(ui, id, &mut v.seats_standing),
                     11 => opt_text_cell(ui, &mut v.euro_norm),
                     _ => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
-                }),
+                }, &mut toolbar, &mut panel, &keep),
         }
         if ui.data_mut(|d| d.remove_temp::<bool>(Id::new("wizard-request"))).unwrap_or(false) { let existing = self.data.vehicles.iter().filter_map(|v| v.fleet_number.clone()).collect();
             self.wizard = Some(super::wizard::VehicleWizard::new(self.data_folder.clone(), if space == Space::Game { super::wizard::Mode::Game } else { super::wizard::Mode::Personal }, existing)); }
@@ -787,7 +795,14 @@ fn veh_match(vs: &[(i64, String)], id: i64, q: &str) -> bool { vs.iter().any(|(i
 /// Tableau éditable : recherche, bouton d'ajout, suppression confirmée, colonnes redimensionnables.
 #[allow(clippy::too_many_arguments)]
 fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec<T>, add_label: &str, new_row: impl Fn() -> T,
-    search: &mut String, matches: impl Fn(&T, &str) -> bool, mut cell: impl FnMut(&mut Ui, Id, usize, &mut T)) {
+    search: &mut String, matches: impl Fn(&T, &str) -> bool, cell: impl FnMut(&mut Ui, Id, usize, &mut T)) {
+    editable_table_f(ui, id, cols, rows, add_label, new_row, search, matches, cell, &mut |_| {}, &mut |_| {}, &|_| true)
+}
+
+/// Même tableau avec des filtres : `toolbar` ajoute des boutons à côté de la recherche, `panel` s'affiche sous la barre, `keep` retient les lignes.
+fn editable_table_f<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec<T>, add_label: &str, new_row: impl Fn() -> T,
+    search: &mut String, matches: impl Fn(&T, &str) -> bool, mut cell: impl FnMut(&mut Ui, Id, usize, &mut T),
+    toolbar: &mut dyn FnMut(&mut Ui), panel: &mut dyn FnMut(&mut Ui), keep: &dyn Fn(&T) -> bool) {
     let pending_id = Id::new((id, "pending-delete"));
     ui.horizontal(|ui| {
         if ui.button(format!("+ {add_label}")).clicked() {
@@ -796,10 +811,12 @@ fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec
         }
         ui.add(egui::TextEdit::singleline(search).hint_text("Rechercher…").desired_width(220.0));
         if !search.is_empty() && ui.small_button("×").on_hover_text("Effacer la recherche").clicked() { search.clear(); }
+        toolbar(ui);
     });
+    panel(ui);
     let q = search.trim().to_lowercase();
-    let visible: Vec<usize> = (0..rows.len()).filter(|&i| q.is_empty() || matches(&rows[i], &q)).collect();
-    ui.label(if q.is_empty() { format!("{} ligne(s)", rows.len()) } else { format!("{} ligne(s) sur {}", visible.len(), rows.len()) });
+    let visible: Vec<usize> = (0..rows.len()).filter(|&i| (q.is_empty() || matches(&rows[i], &q)) && keep(&rows[i])).collect();
+    ui.label(if visible.len() == rows.len() { format!("{} ligne(s)", rows.len()) } else { format!("{} ligne(s) sur {}", visible.len(), rows.len()) });
     ui.add_space(2.0);
     let mut delete: Option<usize> = None;
     egui::ScrollArea::horizontal().auto_shrink([false; 2]).show(ui, |ui| {
@@ -814,7 +831,7 @@ fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec
                 });
             });
     });
-    if visible.is_empty() && !rows.is_empty() { ui.label("Aucun résultat pour cette recherche."); }
+    if visible.is_empty() && !rows.is_empty() { ui.label("Aucun résultat pour cette recherche ou ces filtres."); }
     if let Some(i) = delete { ui.data_mut(|d| d.insert_temp(pending_id, i)); }
     if let Some(i) = ui.data_mut(|d| d.get_temp::<usize>(pending_id)) {
         let mut decision: Option<bool> = None;

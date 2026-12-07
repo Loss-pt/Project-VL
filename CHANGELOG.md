@@ -2,6 +2,12 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.17.0 - 7 décembre 2026
+- Filtres sur le tableau des véhicules (les trois espaces) : bouton « Filtres » à côté de la recherche. On filtre par marque, carburant, catégorie, statut, contrôle technique (échu, dans les 30 jours, non renseigné), nombre de places (de… à…) et par option : usine (agenouillement, climatisation, portes, etc.), atelier, SAEIV, girouettes, billettique, personnalisation. Chaque choix affiche le nombre de véhicules concernés.
+- Plusieurs choix d'une même catégorie s'additionnent (Iveco ou MAN) ; les cases à cocher d'options exigent toutes les options cochées (Wifi et radio FM) ; les filtres de catégories différentes se combinent.
+- Les filtres actifs s'affichent sous la barre, chacun retirable d'un clic, avec « Tout effacer » ; le compteur indique « 3 ligne(s) sur 36 ».
+- La recherche texte cherche aussi dans les options des véhicules.
+
 ## 0.16.0 - 7 décembre 2026
 - Fusion des doublons : nouveau bouton « Fusionner les doublons… » dans chaque espace. Le logiciel repère les véhicules en double (même n° de parc, ou « 723 » et « 723 Solaris Tjrs en panne ») et ouvre une fenêtre de confirmation : on coche les couples à rassembler et on choisit le n° de parc à garder. Le véhicule le plus ancien est conservé et complété par l'autre (marque, modèle, places, portes, options, kilométrage et CT les plus récents, notes réunies) ; ses entretiens, pleins, pannes et documents sont rattachés au véhicule conservé. Deux véhicules de marques différentes ne sont jamais proposés.
 - Cette fenêtre s'ouvre aussi toute seule après un import ou une récupération depuis Transport Manager quand des doublons sont détectés.
