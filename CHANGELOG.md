@@ -2,6 +2,9 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.15.1 - 7 décembre 2026
+- Récupération Transport Manager : un véhicule dont le libellé du site est long (« 723 Solaris Tjrs en panne », « 344 … ») est maintenant reconnu quand le logiciel ne contient que « 723 » ou « 344 », au lieu d'être ajouté en double sans mise à jour. La correspondance par début de libellé n'est utilisée que si elle est unique.
+
 ## 0.15.0 - 7 décembre 2026
 - Transport Manager : la récupération depuis le site lit maintenant toutes les options de chaque fiche : options d'usine, d'atelier, SAEIV, girouettes (type d'affichage), billettique et personnalisation (siège, revêtement et couleur, sol et couleur, barres de maintien), ainsi que le nombre de places (« Nb places ») et le nombre de portes. Pour un véhicule déjà présent, ses options sont remplacées par celles du site.
 - Ajout de « Valideurs hybride » dans la billettique.

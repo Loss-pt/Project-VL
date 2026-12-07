@@ -194,3 +194,16 @@ pub fn import_dir(dir: &std::path::Path, category: VehicleCategory) -> ImportRes
     if !dir.join("fin").exists() { errors.insert(0, "La récupération a été interrompue : certaines fiches manquent.".into()); }
     ImportResult { vehicles, errors, update: true }
 }
+
+/// Cherche le véhicule du logiciel correspondant à un n° de parc du site (clés en minuscules, sans espaces autour).
+/// Le site peut afficher un libellé long (« 723 Solaris Tjrs en panne ») alors que le logiciel contient « 723 » :
+/// à défaut de correspondance exacte, on accepte un libellé qui commence par l'autre suivi d'un espace, s'il est unique
+/// et si ce véhicule n'a pas déjà sa propre correspondance exacte dans la même récupération.
+pub fn find_existing(existing: &[String], new_key: &str, incoming: &std::collections::HashSet<String>) -> Option<usize> {
+    if let Some(i) = existing.iter().position(|k| k == new_key) { return Some(i); }
+    let starts = |long: &str, short: &str| long.len() > short.len() && long.starts_with(short) && long[short.len()..].starts_with(' ');
+    let cands: Vec<usize> = existing.iter().enumerate()
+        .filter(|(_, k)| !k.is_empty() && !incoming.contains(*k) && (starts(new_key, k) || starts(k, new_key)))
+        .map(|(i, _)| i).collect();
+    if cands.len() == 1 { Some(cands[0]) } else { None }
+}

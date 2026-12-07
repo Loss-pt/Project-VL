@@ -324,3 +324,19 @@ fn transport_manager_fiche_option_non() {
     assert_eq!(v.options.get("agenouillement").map(|s| s.as_str()), Some("Non"));
     assert_eq!(v.options.get("ufr").map(|s| s.as_str()), Some("Oui"));
 }
+
+#[test]
+fn transport_manager_matches_long_fleet_labels() {
+    use std::collections::HashSet;
+    let existing: Vec<String> = ["344", "723", "051 e", "0103 - nuit", "12"].iter().map(|s| s.to_string()).collect();
+    let incoming: HashSet<String> = ["344 fuck 636 solapisse", "723 solaris tjrs en panne", "051 e", "0103 - nuit", "123 truc"].iter().map(|s| s.to_string()).collect();
+    let f = |k: &str| parcora::tm_page::find_existing(&existing, k, &incoming);
+    assert_eq!(f("344 fuck 636 solapisse"), Some(0));      // « 344 » dans le logiciel, libellé long sur le site
+    assert_eq!(f("723 solaris tjrs en panne"), Some(1));
+    assert_eq!(f("051 e"), Some(2));                          // identique
+    assert_eq!(f("0103 - nuit"), Some(3));
+    assert_eq!(f("123 truc"), None);                          // « 12 » n'est pas « 123 »
+    assert_eq!(f("999 x"), None);
+    // « 051 e » existe déjà en entier : le site « 051 » ne doit pas le prendre
+    assert_eq!(parcora::tm_page::find_existing(&existing, "051", &HashSet::new()), None);
+}

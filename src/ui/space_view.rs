@@ -291,9 +291,11 @@ impl SpaceView {
             let r = self.import.take().unwrap();
             if go {
                 let key = |v: &Vehicle| v.fleet_number.as_deref().map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty());
+                let incoming: std::collections::HashSet<String> = r.vehicles.iter().filter_map(|v| key(v)).collect();
                 let (mut k, mut skipped, mut updated) = (0, 0, 0);
                 for v in r.vehicles {
-                    let existing = key(&v).and_then(|n| self.data.vehicles.iter().position(|e| key(e).as_deref() == Some(n.as_str())));
+                    let existing_keys: Vec<String> = self.data.vehicles.iter().map(|e| key(e).unwrap_or_default()).collect();
+                    let existing = key(&v).and_then(|n| if r.update { crate::tm_page::find_existing(&existing_keys, &n, &incoming) } else { existing_keys.iter().position(|k| *k == n) });
                     match existing {
                         None => { self.data.vehicles.push(v); k += 1; }
                         Some(i) if r.update => {
