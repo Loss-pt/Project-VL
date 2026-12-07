@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<script type="text/javascript" src="../assets/tarteaucitron/tarteaucitron.js"></script>
+	<script type="text/javascript">
+		tarteaucitron.init({
+			"privacyUrl": "/legal.php", /* chemin absolu : ./legal.php menait à /jeu/legal.php (404), test du 25/11 */
+			/* Privacy policy url */
+
+			"hashtag": "#tarteaucitron",
+			/* Open the panel with this hashtag */
+			"cookieName": "tmlejeu",
+			/* Cookie name */
+
+			"orientation": "middle",
+			/* Banner position (top - bottom) */
+			"showAlertSmall": false,
+			/* Show the small banner on bottom right */
+			"cookieslist": true,
+			/* Show the cookie list */
+
+			"adblocker": false,
+			/* Show a Warning if an adblocker is detected */
+			"AcceptAllCta": true,
+			/* Show the accept all button when highPrivacy on */
+			"highPrivacy": true,
+			/* Disable auto consent */
+			"handleBrowserDNTRequest": true,
+			/* If Do Not Track == 1, disallow all */
+
+			"removeCredit": true,
+			/* Remove credit link */
+			"moreInfoLink": true,
+			/* Show more info link */
+			"useExternalCss": false,
+			/* If false, the tarteaucitron.css file will be loaded */
+
+			"readmoreLink": "./legal.php" /* Change the default readmore link */
+		});
+	</script>
+		<script>
+		// Thème sombre choisi dans le jeu (cookie tm_theme), appliqué aussi hors connexion.
+		// Le bouton de choix de thème n'existe plus : son ancien script a été retiré (2026-10-16).
+		if (document.cookie.split('; ').indexOf('tm_theme=dark') !== -1) {
+			document.documentElement.classList.add('dark-mode');
+		}
+	</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+	document.cookie = "tm_theme=light; path=/; max-age=31536000";
+</script>
+<link rel="stylesheet" href="../assets/css/uikit.min.css">
+<link rel="stylesheet" href="../assets/css/uikit-tm.css">
+<link rel="stylesheet" href="/assets/css/tm-correctifs.css?v=1796609390">
+<script>document.documentElement.classList.add("tm-noel");</script>
+<link rel="stylesheet" href="/assets/css/theme-noel.css?v=1796489272">
+<script src="/assets/js/theme-noel.js?v=1796489272" defer></script>
+<link rel="stylesheet" href="/assets/css/accessibilite.css">
+<script type="module" src="/assets/js/a11y/index.js"></script>
+<script src="/assets/js/photo-secours.js"></script>
+<link rel="stylesheet" href="/assets/css/tm-tableau.css">
+<script src="/assets/js/tm-tableau.js" defer></script>
+<script src="https://kit.fontawesome.com/6c3dfad34c.js" crossorigin="anonymous"></script>
+<link rel="icon" href="../assets/img/favicon.ico">
+<script src="../assets/js/uikit.min.js"></script>
+<script src="../assets/js/jquery.js"></script>
+<link rel="stylesheet" href="../assets/trumbowyg/dist/ui/trumbowyg.min.css">
+<style>
+	/* Guirlande de Noël : déplacée dans assets/css/theme-noel.css (2026-10-16) */
+
+	.uk-offcanvas-bar .uk-offcanvas-close {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		left: auto;
+		width: 48px;
+		height: 48px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.08);
+		z-index: 20;
+	}
+
+	.uk-offcanvas-bar .uk-offcanvas-close:hover,
+	.uk-offcanvas-bar .uk-offcanvas-close:focus {
+		background: rgba(255, 255, 255, 0.16);
+	}
+
+	#offcanvas-overlay .uk-offcanvas-bar {
+		padding-top: 76px;
+	}
+
+	#offcanvas-overlay .uk-iconnav {
+		margin-top: 0;
+	}
+
+</style>
+<script type="text/javascript">
+	(tarteaucitron.job = tarteaucitron.job || []).push('recaptcha');
+</script>
+
+
+<body>
+<a class="tm-skip-link uk-visible@l" href="#tm-nav-secondaire">Aller à la navigation secondaire</a><a class="tm-skip-link" href="#tm-contenu">Aller au contenu principal</a>
+<div class="uk-visible@l">
+	<div uk-sticky="show-on-up: true; animation: uk-animation-slide-top">
+		<nav class="uk-navbar-primary" uk-navbar aria-label="Navigation principale">
+			<div class="uk-navbar-left">
+				<ul class="uk-navbar-nav">
+											<a class="uk-navbar-item uk-text-uppercase uk-logo" href="index.php"><img data-src="../assets/img/logo-alt.png?v=1793912541" width="263" height="70" alt="Transport Manager" uk-img></a>
+									</ul>
+			</div>
+			<div class="uk-navbar-center">
+				<ul class="uk-navbar-nav">
+					<span class="uk-text-center uk-text-bold">Solde bancaire<br>804 987 <i class="fa-regular fa-euro-sign"></i></span>
+				</ul>
+			</div>
+			<div class="uk-navbar-right">
+				<ul class="uk-navbar-nav">
+											<li><a href="../changelogs"><span class="tm-sr-only">Nouvelle mise à jour</span><span class="uk-icon uk-margin-small-right"><i class="fa-solid fa-2x fa-rocket-launch" uk-tooltip="title: Nouvelle mise à jour; pos: bottom"></i></span></a></li>
+										<li><a href="invoices.php"><span class="tm-sr-only">Factures</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-file-invoice-dollar" uk-tooltip="title: Aucune nouvelle facture; pos: bottom"></i></span></a></li>
+										<li><a href="notifications.php"><span class="tm-sr-only">Notifications</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-bell" uk-tooltip="title: Aucune nouvelle notification; pos: bottom"></i></span></a></li>
+					 <li><a href="inbox.php"><span class="tm-sr-only">Messagerie</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-envelope" uk-tooltip="title: Aucun message non lu; pos: bottom"></i></span></a></li>
+					<li>
+						<a href="#"><span class="uk-margin-small-right"><span class="fa-solid fa-user-circle fa-2x"></span></span> Bonjour Loss							<i class="fa-regular fa-chevron-down uk-margin-small-left"></i></a>
+						<div class="uk-navbar-dropdown">
+							<ul class="uk-nav uk-navbar-dropdown-nav uk-nav-parent-icon">
+								<li><a href="../jeu/account.php"><span class="fa-solid fa-user uk-margin-small-right"></span>Mon compte</a></li>								<li><a href="https://forum.transport-manager.net" target="_blank" rel="noopener"><span class="fa-solid fa-comments uk-margin-small-right"></span>Forum<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="../rules.php" target="_blank" rel="noopener"><span class="fa-solid fa-gavel uk-margin-small-right"></span>Règlement<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="https://discord.gg/X4kEQGM" target="_blank" rel="noopener"><span class="fab fa-discord uk-margin-small-right"></span>Discord<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="../faq" target="_blank" rel="noopener"><span class="fa-solid fa-life-ring uk-margin-small-right"></span>FAQ<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="../blog"><span class="fa-solid fa-newspaper uk-margin-small-right"></span>Blog</a></li>
+								<li><a href="bugs.php"><span class="fa-solid fa-bug uk-margin-small-right"></span>Signaler un bug</a></li>								
+								<li><a href="../jeu/aboutpremium.php"><span class="fa-solid fa-star uk-margin-small-right" aria-hidden="true"></span>Devenir Premium</a></li><li class="gilroy uk-nav-header">Accès aux panels</li><li><a href="../alliance/"><span class="fa-solid fa-users uk-margin-small-right" aria-hidden="true"></span>Alliance</a></li>								<li class="uk-nav-divider"></li>
+																<li><a href="../assets/docs/guide_n1_n2.pdf" target="_blank" rel="noopener"><span class="fa-solid fa-book uk-margin-small-right" aria-hidden="true"></span>Guide du joueur (niveaux 1 et 2)<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="majn6.php"><span class="fa-solid fa-rocket uk-margin-small-right" aria-hidden="true"></span>Nouveautés du niveau 6</a></li>
+																	<li class="uk-hidden@xl"><a href="aboutpremium.php"><i class="fa-solid fa-star uk-margin-small-right"></i>Premium</a></li>
+																<li><a href="../jeu/logout.php"><span class="fa-solid fa-sign-out-alt uk-margin-small-right"></span>Se déconnecter</a></li>
+							</ul>
+						</div>
+					</li>
+				</ul>
+			</div>
+		</nav>
+							<nav id="tm-nav-secondaire" tabindex="-1" class="uk-navbar-alt" uk-navbar aria-label="Navigation secondaire" style="">
+				<div class="uk-navbar-center">
+					<ul class="uk-navbar-nav uk-navbar-nav-alt">
+						<li><a href="index.php" aria-label="Accueil"><i class="fa-solid fa-home" aria-hidden="true"></i></a></li>
+						<li>
+							<a href="#"><i class="fa-solid fa-building uk-margin-small-right"></i>L'exploitation</a>
+							<div class="uk-navbar-dropdown">
+								<ul class="uk-nav uk-navbar-dropdown-nav">
+																											<li><a href="lines.php">Vos lignes urbaines</a></li>
+																																																						<li><a href="parks.php">Vos véhicules</a></li>
+									<li><a href="breakdown.php">Les immobilisations</a></li>
+									<li><a href="assignments.php">Vos affectations</a></li>
+									<li><a href="drivers.php">Vos plannings</a></li>
+									<li><a href="goal.php">Vos objectifs</a></li>
+								</ul>
+							</div>
+						</li>
+												<li>
+							<a href="#"><i class="fa-solid fa-garage uk-margin-small-right"></i>Les infrastructures</a>
+							<div class="uk-navbar-dropdown uk-navbar-dropdown-width-1">
+								<div class="uk-navbar-dropdown-grid uk-child-width-1-1" uk-grid>
+									<div>
+										<ul class="uk-nav uk-navbar-dropdown-nav">
+											<li><a href="depots.php">Vos dépôts</a></li>
+											<li><a href="equipments.php">Vos stocks d'options</a></li>
+											<li><a href="workshop.php">Vos ateliers</a></li>
+																						<li><a href="tanks.php">Vos citernes</a></li>
+											<li><a href="washing.php">Vos stations de lavages</a></li>
+										</ul>
+									</div>
+																	</div>
+							</div>
+						</li>
+						<li>
+							<a href="#"><i class="fa-solid fa-cogs uk-margin-small-right"></i>Les services</a>
+							<div class="uk-navbar-dropdown">
+								<ul class="uk-nav uk-navbar-dropdown-nav">
+									<li><a href="advertising.php">Service publicités</a></li>
+																											<li><a href="ticketing.php">Votre billettique</a></li>
+								</ul>
+							</div>
+						</li>
+													<li>
+								<a href="#"><i class="fa-solid fa-bus-simple uk-margin-small-right"></i>Hall de vente</a>
+								<div class="uk-navbar-dropdown">
+									<ul class="uk-nav uk-navbar-dropdown-nav">
+										<li><a href="newsaleshall.php">Autobus neufs</a></li>
+																														<li><a href="usedsaleshall.php">Véhicules d'occasion</a></li>
+										<li><a href="auctions.php">Ventes aux enchères</a></li>
+										<li><a href="https://forum.transport-manager.net/forum-275.html" target="_blank" rel="noopener">Les concessions<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+										<li><a href="appel-offres.php">Appel d'offres</a></li>
+									</ul>
+								</div>
+							</li>
+												<li>
+							<a href="#"><i class="fa-solid fa-user-friends uk-margin-small-right"></i>Le personnel</a>
+							<div class="uk-navbar-dropdown">
+								<ul class="uk-nav uk-navbar-dropdown-nav">
+									<li><a href="employees.php">Ressources humaines</a></li>
+									<li><a href="vacations.php">Suivi des congés</a></li>
+									<li><a href="payrolldepartment.php">Service paie</a></li>
+																			<li><a href="recruit.php">Recruter du personnel</a></li>
+																	</ul>
+							</div>
+						</li>
+						<li>
+							<a href="#"><i class="fa-solid fa-analytics uk-margin-small-right"></i>Les finances</a>
+							<div class="uk-navbar-dropdown">
+								<ul class="uk-nav uk-navbar-dropdown-nav">
+									<li><a href="accounting.php">Votre comptabilité</a></li>
+									<li><a href="invoices.php">Vos factures</a></li>
+									<li><a href="bank.php">Vos emprunts</a></li>
+									<li><a href="estimates.php">Vos devis</a></li>
+								</ul>
+							</div>
+						</li>
+													<li>
+								<a href="#"><i class="fa-solid fa-users uk-margin-small-right"></i>La communauté</a>
+								<div class="uk-navbar-dropdown">
+									<ul class="uk-nav uk-navbar-dropdown-nav">
+										<li><a href="ranking.php">Le classement</a></li>
+										<li><a href="alliances.php">Les Alliances</a></li>
+										<li><a href="premiumusers.php">Joueurs Premium</a></li>
+										<li><a href="onlineusers.php">Joueurs connectés</a></li>
+										<li><a href="../team.php" target="_blank" rel="noopener">Membres de l'équipe<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+										<li><a href="guestbook.php">Livre d'Or</a></li>
+										<li><a href="tmdor.php"><i class="fa-solid fa-trophy uk-margin-small-right"></i>Les TM d'Or 2026</a></li>										<li class="uk-hidden@xl"><a href="https://seal.transport-manager.net" target="_blank" rel="noopener"><i class="fab fa-wordpress-simple uk-margin-small-right"></i>Seal by TM<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+									</ul>
+								</div>
+							</li>
+												<li><a href="museum.php"><i class="fa-solid fa-building-columns  uk-margin-small-right"></i> Le musée</a></li>
+													<li class="uk-visible@xl"><a href="https://seal.transport-manager.net" target="_blank" rel="noopener"><i class="fab fa-wordpress-simple uk-margin-small-right"></i>Seal by TM<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+												 <li class="uk-visible@xl"><a href="aboutpremium.php"><i class="fa-solid fa-star uk-margin-small-right"></i>Premium</a></li>
+					</ul>
+				</div>
+			</nav>
+			</div>
+</div>
+<div class="uk-hidden@l">
+	<nav class="uk-navbar-primary" uk-sticky="show-on-up: true; animation: uk-animation-slide-top" uk-navbar aria-label="Navigation mobile">
+		<div class="uk-navbar-left">
+						<a class="uk-navbar-toggle" href="#offcanvas-overlay" uk-toggle="target: #offcanvas-overlay" aria-label="Ouvrir le menu">
+				<div class="uk-visible@s"><span uk-navbar-toggle-icon></span> <span class="uk-margin-small-left">Menu</span></div>
+				<div class="uk-hidden@s"><span uk-navbar-toggle-icon></span> <span class="uk-margin-small-left"></span></div>
+			</a>
+			<div class="uk-navbar-center">
+				<div class="uk-visible@s">
+					<a class="uk-navbar-item uk-text-uppercase uk-logo" href="index.php">Transport Manager</a>
+				</div>
+				<div class="uk-hidden@s">
+					<a class="uk-navbar-item uk-text-uppercase uk-logo" href="index.php">TM</a>
+				</div>
+			</div>
+		</div>
+		<div class="uk-navbar-right uk-visible@s">
+			<ul class="uk-navbar-nav">
+									<li><a href="notifications.php"><span class="tm-sr-only">Notifications</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-bell"></i></span></a></li>
+										<li><a href="inbox.php"><span class="tm-sr-only">Messagerie</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-envelope"></i></span></a></li>			</ul>
+		</div>
+	</nav>
+</div>
+<div id="offcanvas-overlay" uk-offcanvas="overlay: true">
+	<div class="uk-offcanvas-bar">
+		<button class="uk-offcanvas-close" type="button" uk-close aria-label="Fermer le menu"></button>
+		<ul class="uk-iconnav uk-margin-top uk-margin-bottom">
+							<li><a href="../changelogs"><span class="tm-sr-only">Nouvelle mise à jour</span><span class="uk-icon uk-margin-small-right"><i class="fa-solid fa-2x fa-rocket-launch" uk-tooltip="title: Nouvelle mise à jour; pos: bottom"></i></span></a></li>
+						<li><a href="notifications.php"><span class="tm-sr-only">Notifications</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-bell"></i></span></a></li>
+			<li><a href="inbox.php"><span class="tm-sr-only">Messagerie</span><span class="uk-icon uk-margin-small-right"> <i class="fa-regular fa-2x fa-envelope"></i></span></a></li>
+		</ul>
+		<ul class="uk-nav-default uk-nav-parent-icon" uk-nav>
+			<li class="uk-parent uk-active">
+				<a href="#" class="uk-text-uppercase">Bonjour Loss </a>
+								<ul class="uk-nav-sub">
+					<li><a href="../jeu/account.php"><span class="fa-solid fa-user uk-margin-small-right"></span>Mon compte</a></li>					<li><a href="https://forum.transport-manager.net" target="_blank" rel="noopener"><span class="fa-solid fa-comments uk-margin-small-right"></span>Forum<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+					<li><a href="../rules.php" target="_blank" rel="noopener"><span class="fa-solid fa-gavel uk-margin-small-right"></span>Règlement<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+					<li><a href="../faq" target="_blank" rel="noopener"><span class="fa-solid fa-life-ring uk-margin-small-right"></span>FAQ<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+					<li><a href="https://discord.gg/X4kEQGM" target="_blank" rel="noopener"><span class="fab fa-discord uk-margin-small-right"></span>Discord<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+					<li><a href="bugs.php"><span class="fa-solid fa-bug uk-margin-small-right"></span>Signaler un problème</a></li>					<li><a href="../jeu/aboutpremium.php"><span class="fa-solid fa-star uk-margin-small-right" aria-hidden="true"></span>Devenir Premium</a></li><li class="gilroy uk-nav-header">Accès aux panels</li><li><a href="../alliance/"><span class="fa-solid fa-users uk-margin-small-right" aria-hidden="true"></span>Alliance</a></li>					<li class="uk-nav-divider"></li>
+										<li><a href="../assets/docs/guide_n1_n2.pdf" target="_blank" rel="noopener"><span class="fa-solid fa-book uk-margin-small-right" aria-hidden="true"></span>Guide du joueur (niveaux 1 et 2)<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+						<li><a href="majn6.php"><span class="fa-solid fa-rocket uk-margin-small-right"></span>Nouveautés du niveau 6</a></li>
+					<li><a href="../jeu/logout.php"><span class="fa-solid fa-sign-out-alt uk-margin-small-right"></span>Se déconnecter</a></li>
+				</ul>
+			</li>
+		</ul>
+		<p class="uk-text-center">Vous avez <br>804 987 €</p>
+		<div class="uk-margin-top">
+			<ul class="uk-nav-default uk-nav-parent-icon" uk-nav>
+									<li class="uk-parent">
+						<a href="#"><i class="fa-solid fa-building uk-margin-small-right"></i>L'exploitation</a>
+						<ul class="uk-nav-sub">
+																					<li><a href="lines.php">Vos lignes urbaines</a></li>
+																																										<li><a href="parks.php">Vos véhicules</a></li>
+							<li><a href="breakdown.php">Les immobilisations</a></li>
+							<li><a href="assignments.php">Vos affectations</a></li>
+							<li><a href="drivers.php">Vos plannings</a></li>
+							<li><a href="goal.php">Vos objectifs</a></li>
+						</ul>
+					</li>
+										<li class="uk-parent">
+						<a href="#"><i class="fa-solid fa-garage uk-margin-small-right"></i>Les infrastructures</a>
+						<ul class="uk-nav-sub">
+							<li><a href="depots.php">Vos dépôts</a></li>
+							<li><a href="equipments.php">Vos stocks d'options</a></li>
+							<li><a href="workshop.php">Vos ateliers</a></li>
+														<li><a href="tanks.php">Vos citernes</a></li>
+							<li><a href="washing.php">Vos stations de lavages</a></li>
+																												
+						</ul>
+					</li>
+					<li class="uk-parent">
+						<a href="#"><i class="fa-solid fa-cogs uk-margin-small-right"></i>Les services</a>
+						<ul class="uk-nav-sub">
+							<li><a href="advertising.php">Service publicités</a></li>
+																					<li><a href="ticketing.php">Votre billettique</a></li>
+						</ul>
+					</li>
+											<li class="uk-parent">
+							<a href="#"><i class="fa-solid fa-bus-simple uk-margin-small-right"></i>Hall de vente</a>
+							<ul class="uk-nav-sub">
+								<li><a href="newsaleshall.php">Autobus neufs</a></li>
+																<li><a href="usedsaleshall.php">Véhicules d'occasion</a></li>
+								<li><a href="auctions.php">Ventes aux enchères</a></li>
+																<li><a href="https://forum.transport-manager.net/forum-275.html" target="_blank" rel="noopener">Les concessions<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="appel-offres.php">Appel d'offres</a></li>
+							</ul>
+						</li>
+										<li class="uk-parent">
+						<a href="#"><i class="fa-solid fa-user-friends uk-margin-small-right"></i>Le personnel</a>
+						<ul class="uk-nav-sub">
+							<li><a href="employees.php">Ressources humaines</a></li>
+							<li><a href="vacations.php">Suivi des congés</a></li>
+							<li><a href="payrolldepartment.php">Service paie</a></li>
+															<li><a href="recruit.php">Recruter du personnel</a></li>
+													</ul>
+					</li>
+					<li class="uk-parent">
+						<a href="#"><i class="fa-solid fa-analytics uk-margin-small-right"></i>Les finances</a>
+						<ul class="uk-nav-sub">
+							<li><a href="accounting.php">Votre comptabilité</a></li>
+							<li><a href="invoices.php">Vos factures</a></li>
+							<li><a href="bank.php">Vos emprunts</a></li>
+							<li><a href="estimates.php">Vos devis</a></li>
+						</ul>
+					</li>
+											<li class="uk-parent">
+							<a href="#"><i class="fa-solid fa-users uk-margin-small-right"></i>La communauté</a>
+							<ul class="uk-nav-sub">
+								<li><a href="ranking.php">Le classement</a></li>
+								<li><a href="alliances.php">Les Alliances</a></li>
+								<li><a href="premiumusers.php">Joueurs Premium</a></li>
+								<li><a href="onlineusers.php">Joueurs connectés</a></li>
+								<li><a href="../team.php" target="_blank" rel="noopener">Membres de l'équipe<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+								<li><a href="guestbook.php">Livre d'Or</a></li>
+								<li><a href="tmdor.php"><i class="fa-solid fa-trophy uk-margin-small-right"></i>Les TM d'Or 2026</a></li>																<li><a href="tmdor.php"><i class="fa-solid fa-trophy uk-margin-small-right"></i>Les TM d'Or 2026</a></li>							</ul>
+						</li>
+										<li><a href="museum.php"><i class="fa-solid fa-building-columns  uk-margin-small-right"></i> Le musée</a></li>
+											<li><a href="https://seal.transport-manager.net" target="_blank" rel="noopener"><i class="fab fa-wordpress-simple uk-margin-small-right"></i>Seal by TM<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+										<li><a href="aboutpremium.php"><i class="fa-solid fa-star uk-margin-small-right"></i>Premium</a></li>								<li class="uk-nav-divider"></li>
+				<li><a href="../about.php"><span class="fa-solid fa-info-circle uk-margin-small-right"></span>À Propos</a></li>
+				<li><a href="../blog"><span class="fa-solid fa-newspaper uk-margin-small-right"></span>Blog</a></li>
+				<li><a href="../faq/"><span class="fa-solid fa-life-ring uk-margin-small-right"></span>FAQ</a></li>
+				<li><a href="https://forum.transport-manager.net" target="_blank" rel="noopener"><span class="fa-solid fa-comments uk-margin-small-right"></span>Forum<span class="tm-sr-only"> (nouvelle fenêtre)</span></a></li>
+				<li class="uk-nav-divider"></li>
+				<li><a href="https://transport-manager.org"><span class="fa-solid fa-gavel uk-margin-small-right"></span>L'association</a></li>
+				<li><a href="../rules.php"><span class="fa-solid fa-gavel uk-margin-small-right"></span>Règlements</a></li>
+				<li><a href="../legal.php"><span class="fa-solid fa-gavel uk-margin-small-right"></span>Mentions légales</a></li>
+				<li><a href="../contact.php"><span class="fa-solid fa-envelope uk-margin-small-right"></span>Contact</a></li>
+				<li><a href="javascript:tarteaucitron.userInterface.openPanel();"><span class="fa-solid fa-cookie uk-margin-small-right"></span>Gestion des cookies</a></li>
+				<li><a href="../changelogs"><span class="fa-solid fa-sync-alt uk-margin-small-right"></span>Version 2.11</a></li>
+			</ul>
+			<p class="uk-text-center uk-text-small"> © 2018-2026 TRANSPORT MANAGER. TOUT DROITS RÉSERVÉS.</p>
+			<script>
+				// Thème sombre choisi dans le jeu (cookie tm_theme), appliqué aussi hors connexion.
+				// Le bouton de choix de thème n'existe plus : son ancien script a été retiré (2026-10-16).
+				if (document.cookie.split('; ').indexOf('tm_theme=dark') !== -1) {
+					document.documentElement.classList.add('dark-mode');
+				}
+			</script>
+		</div>
+	</div>
+</div>
+<main id="tm-contenu" tabindex="-1">
+
+		<!DOCTYPE html>
+		<html>
+
+		<head>
+			<title>Votre véhicule n°051 E - Transport Manager</title>
+		</head>
+
+		<body>
+			<section class="uk-section">
+				<div class="uk-container uk-container-large">
+					<div class="" uk-grid>
+						<div class="uk-width-expand@m">
+							<nav aria-label="Fil d'Ariane"><ul class="uk-breadcrumb">
+								<li><a href="index.php">Accueil</a></li>
+								<li class="uk-disabled"><a>L'exploitation</a></li>
+								<li><a href="parks.php">Vos véhicules</a></li>
+								<li><a href="buses.php">Vos bus</a></li>								<li aria-current="page"><span>Détail d'un véhicule</span></li>
+							</ul></nav>
+						</div>
+						<div class="uk-width-auto@m uk-visible@s">
+							<button class="uk-button uk-button-default uk-padding-small" type="button">Accès rapide</button>
+							<div uk-dropdown>
+								<ul class="uk-nav uk-dropdown-nav">
+									<li><a href="lines.php"><i class="fa-solid fa-map uk-margin-small-right"></i>Vos lignes</a></li>
+									<li><a href="assignments.php"><i class="fa-solid fa-bus-simple uk-margin-small-right"></i>Affectations des véhicules</a></li>
+								</ul>
+							</div>
+						</div>
+						<!--<div class="uk-width-auto@m uk-visible@s">
+						<button class="uk-button uk-button-default uk-padding-small" type="button" uk-toggle="target: #help" uk-tooltip="Cliquez pour afficher de l'aide sur cette page">Besoin d'aide ?</button>
+					</div>-->
+					</div>
+					<h1 class="uk-heading-divider">
+						<div class="" uk-grid>
+							<div class="uk-width-expand@m">
+																	<a href="?id=34123" aria-label="Véhicule précédent"><i class="fa-solid fa-circle-arrow-left" aria-hidden="true"></i></a>
+															</div>
+							<div class="uk-width-expand@m uk-text-right">
+																	<a href="?id=161875" aria-label="Véhicule suivant"><i class="fa-solid fa-circle-arrow-right uk-margin-small-right" aria-hidden="true"></i> </a>
+															</div>
+						</div>véhicule n°051 E					</h1>
+					<p></p>
+					<div class="uk-child-width-1-2@s uk-margin-remove-bottom" uk-grid uk-height-match="target: > div > .uk-card">
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy">Informations de base</h3>
+							<ul class="uk-list">
+					<li>N° : <a id="modal-prompt" uk-toggle="target: #changer-num">051 E</a></li>
+				</ul>
+						<ul class="uk-list">
+				<li>Marque : Mercedes</li>
+				<li>Modèle : eCitaro</li>
+									<li>Type : Standard</li>
+					<li>Motorisation : <img width="40" src="https://transport-manager.net/assets/img/opt/electrique.png" alt="Électrique"> (195 kWh)</li>
+												 <li>Autonomie max : 250 km</li>				 <li>Chargement batterie : <td class="uk-text-center uk-visible@m"><i class="fa-solid fa-battery-full tm-laugh"></i>
+									<font color="#4caf50">100 % - 250 km</font>
+								</td>										<li>Nb places : 88 </li>
+			</ul>
+			<ul class="uk-list">
+															<li>Immatriculation : <img alt="Plaque d immatriculation du vehicule" width="250" src="https://transport-manager.net/assets/immat/plaque.php?id=57497"></li>
+													<li>Mise en Service : 25/04/2022</li>
+			</ul>
+			<ul class="uk-list">
+				<li>Kilomètres : <img width="150" src="https://transport-manager.net/assets/immat/KM.php?km=49236" alt="49236 km"></li>
+				<li>Dernière révision : <span class="uk-label uk-label-warning">Jamais</span></li>
+				<li>Prochain CT : <b><span class="uk-label uk-label-danger">18/10/2023</b></span></li>				<li>				</li>
+				<li>				</li>
+			</ul>
+			<div class="uk-text-center">
+				<div class="uk-button uk-text-center uk-button-primary uk-button-small uk-margin-right" uk-toggle="target: #entretien"><i class="fa-solid fa-book-open-lines"></i> Carnet d'entretien</div>
+								<!-- CARNET ENTRETIEN DEBUT -->
+				<div id="entretien" uk-modal class="uk-modal-container">
+					<div class="uk-modal-dialog uk-modal-body">
+						<button class="uk-modal-close-default" type="button" aria-label="Fermer" uk-close></button>
+						<h2 class="uk-modal-title">Carnet d'entretien du véhicule N°051 E</h2>
+													<table class="uk-table uk-table-striped uk-table-hover uk-table-middle uk-table-responsive">
+								<thead>
+									<tr>
+										<th class="uk-table-small">Date</th>
+										<th class="uk-table-small">Type</th>
+										<th class="uk-table-auto">Intervention</th>
+										<th class="uk-table-auto">Coût (€)</th>
+										<th class="uk-table-small">Temps (J)</th>
+										<th class="uk-table-auto">Kilométrage</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+																			<td class="uk-text-center">15/04/2023</td>
+																			<td class="uk-text-center"><span class="uk-label uk-label-danger uk-text-center">Réparation</span></td>
+																			<td class="uk-text-center">REFUS CT : Feux grillé </td>
+																			<td class="uk-text-center">100</td>
+																			<td class="uk-text-center">1</td>
+																			<td class="uk-text-center">42 330</td>
+																		</tr>								</tbody>
+							</table>
+												</div>
+				</div>
+				<!-- CARNET ENTRETIEN FIN -->
+				<!-- HISTORIQUE LOCATION DEBUT -->
+				<div id="location" uk-modal class="uk-modal-container">
+					<div class="uk-modal-dialog uk-modal-body">
+						<button class="uk-modal-close-default" type="button" aria-label="Fermer" uk-close></button>
+						<h2 class="uk-modal-title">Historique de location du véhicule N°051 E</h2>
+						<div class="uk-alert-warning" uk-alert>
+															<p><i class="fa-solid fa-exclamation-triangle fa-lg uk-margin-right"></i> Aucune location n'a encore été effectuée sur ce véhicule.</p>
+														</div>					</div>
+				</div>
+				<!-- HISTORIQUE LOCATION FIN -->
+			</div>
+		</div>
+	</div>
+	<div>
+
+		<div class="uk-card uk-card-muted uk-card-body">
+			<div>
+								<img alt="Photo du vehicule" width="450" class="uk-text center" src="https://transport-manager.net/assets/img/bus/EVOBUS-eCitaro.jpg">
+				<p class="uk-text-small"><i>Photo : © Cadelaz</i></p>
+			</div>
+							<ul class="uk-list uk-list-small">
+					<li>État : <span class="uk-label tm-service uk-text-center uk-text-bold">En service</span></li>
+											<li>Dépôt : Rochepinard </li>
+						<li>Ligne : 	<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+								<i class="fa-solid fa-moon" uk-tooltip="title: Nocturne; pos: bottom-left"></i>
+									<span class="tm-ligne" style="color: black;">-</span>
+									<b>|</b>
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+								<i class="fa-solid fa-moon" uk-tooltip="title: Nocturne; pos: bottom-left"></i>
+									<span class="tm-ligne" style="color: black;">-</span>
+									<b>|</b>
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+									<span class="tm-ligne" style="color: black;">-</span>
+	 &brvbar;
+								<i class="fa-solid fa-moon" uk-tooltip="title: Nocturne; pos: bottom-left"></i>
+									<span class="tm-ligne" style="color: black;">-</span>
+								</li>
+						<li>
+																<div class="uk-margin uk-text-left">
+																				<span uk-tooltip="title: Échange impossible : le contrôle technique est dépassé; pos: bottom-left"><button class="uk-button uk-button-primary" disabled><i class="fa-solid fa-magnifying-glass-arrows-rotate"></i> Echanger affectation</button></span>
+									</div>
+								
+								<p><a href="?id=57497&dispo" class="uk-button uk-button-small uk-button-danger"><i class="fa-solid fa-do-not-enter"></i> Rendre le bus indisponible</a></p>
+															<p><a href="?id=57497&pubactiv" class="uk-button uk-button-small uk-button-primary"><i class="fa-solid fa-rectangle-ad"></i> Désactiver les pubs</a></p>
+													</li>
+									</ul>
+					</div>
+	</div>
+</div>
+	<div class="uk-padding-remove-top uk-child-width-1-3@m uk-text-center" uk-grid>
+		<div>
+			<a href="?id=57497&reviser" class="uk-button uk-button-primary uk-width-1-1"><i class="fa-solid fa-toolbox"></i> RÉVISER (300 €)</a>
+		</div>
+					<div>
+				<a href="?id=57497&ct" class="uk-button uk-button-primary uk-width-1-1"><i class="fa-solid fa-badge-check"></i> ENVOYER AU CT (150 €)</a>
+			</div>
+				<div>
+							<button class="uk-button uk-button-secondary uk-width-1-1" type="button" uk-toggle="target: #changer-depot"><i class="fa-solid fa-garage"></i> CHANGER DE DÉPÔT</button>
+						</div>
+	</div>
+<hr>
+<div class="uk-child-width-1-3@m uk-child-width-1-2@m uk-text-center" uk-grid>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy">Propreté</h3>
+
+			<progress id="progressbar" class="uk-progress tm-progress-v" value="100" max="100"></progress>
+			<p>100 %</p>
+							<a href="?id=57497&laver"><button class="uk-button uk-button-primary uk-width-small" disabled><i class="fa-solid fa-broom"></i> LAVER</button></a>		</div>
+	</div>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy">Etat technique</h3>
+			<progress id="progressbar" class="uk-progress tm-progress-v" value="91" max="100"></progress>
+			<p>91 %</p>
+			<button class="uk-button uk-button-primary" type="button" uk-toggle="target: #renovation-moteur"><i class="fa-solid fa-engine"></i> Rénover</button> 		</div>
+	</div>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy">Etat intérieur</h3>
+			<progress id="progressbar" class="uk-progress tm-progress-v" value="91" max="100"></progress>
+			<p>91 %</p>
+			<button class="uk-button uk-button-primary " type="button" uk-toggle="target: #renovation-interieur"><i class="fa-solid fa-hammer-brush"></i> Rénover</button>		</div>
+	</div>
+</div>
+<hr>
+<div class="uk-child-width-1-3@m uk-child-width-1-2@m uk-text-center" uk-grid>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy uk-text-center">Girouettes</h3>
+			<div class="uk-margin">
+				<label>Avant</label>
+				<div class="uk-form-controls">
+					<img alt="Girouette avant" width="200" src="../assets/img/opt/girouettes/Sans_Voyageurs/diodes_blanches_sans_voyageurs.png" title="Girouette avant">				</div>
+			</div>
+			<div class="uk-margin">
+				<label>Latéral</label>
+				<div class="uk-form-controls">
+					<img alt="Girouette latérale" width="200" src="../assets/img/opt/girouettes/Sans_Voyageurs/diodes_blanches_sans_voyageurs.png" title="Girouette latérale">				</div>
+			</div>
+			<div class="uk-margin">
+				<label>Arrière</label>
+				<div class="uk-form-controls">
+					<img alt="Girouette arrière" width="200" src="../assets/img/opt/girouettes/Sans_Voyageurs/diodes_blanches_sans_voyageurs.png" title="Girouette arrière">				</div>
+			</div>
+							<div class="uk-margin uk-text-center">
+					<button class="uk-button uk-button-primary uk-margin-small-right" type="button" uk-toggle="target: #changement-girouettes"><i class="fa-solid fa-pen-to-square"></i> Modifier</button>
+				</div>
+					</div>
+	</div>
+	<div class="uk-card uk-card-muted uk-card-body uk-text-center">
+		<h3 class="gilroy uk-text-center">Billettiques</h3>
+		<div class="uk-form-stacked">
+			<div class="uk-grid-small" uk-grid>
+													<div class="uk-width-1-1@s"><label>
+							<p><img alt="Oblitérateurs" class="uk-width-small" src="https://transport-manager.net/assets/img/opt/obliterateur.png"><br>Oblitérateur</p>
+						</label></div>
+																				<!-- <div class="uk-width-1-3@s"><label><p><img alt="Valideurs Hybride" class="uk-width-small"src="https://transport-manager.net/assets/img/opt/valideurhybride.png"><br>Valideurs hybride</p><input class="uk-checkbox" type="checkbox"  disabled></label></div> -->
+							</div>
+							<div class="uk-margin uk-text-center">
+					<button class="uk-button uk-button-primary" uk-toggle="target: #billetique"><i class="fa-solid fa-plus"></i> Ajouter</button>
+				</div>
+
+									<div class="uk-margin uk-text-center">
+						<a href="?id=57497&supbilletique" onclick="return confirm('Êtes-vous sûr de vouloir retirer ce valideur ?')"><button class="uk-button uk-button-danger"><i class="fa-solid fa-minus"></i> Retirer</button></a>
+					</div>
+									</div>
+	</div>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy uk-text-center">Personnalisation</h3>
+			<div class="uk-grid-small" uk-grid>
+													<div class="uk-width-1-4@s">
+						<label>
+							<p>Siège</p>
+							<img alt='Modele de siege choisi' width='100' src='https://transport-manager.net/assets/img/opt/persobus/siege4.png'>						</label>
+					</div>
+								<div class="uk-width-1-4@s">
+					<label>
+						<p>Revêt. siège</p>
+						<img alt='Revetement de siege choisi' src='https://transport-manager.net/assets/img/opt/persobus/revetsiege/tissu4/tissu4_2.jpg'>					</label>
+				</div>
+				<div class="uk-width-1-4@s">
+					<label>
+						<p>Revêt. sol</p>
+						<img alt='Revetement de sol choisi' src='https://transport-manager.net/assets/img/opt/persobus/revetsol/parquet/parquet_1.jpg'>					</label>
+				</div>
+				<div class="uk-width-1-4@s">
+					<label>
+						<p>Barres</p>
+						<img alt='Barres de maintien choisies' width='65' src='https://transport-manager.net/assets/img/opt/persobus/barres_maintien_3.png'>					</label>
+				</div>
+			</div>
+							<div class="uk-margin uk-text-center">
+					<button class="uk-button uk-button-primary" uk-toggle="target: #sieges"><i class="fa-solid fa-pen-to-square"></i> MODIFIER</button>
+				</div>
+			
+		</div>
+	</div>
+			<div id="sieges" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+				<h2 class="gilroy uk-modal-title">Changement des sièges et revêtements</h2>
+				<p>Choississez les éléments de personnalisation de votre véhicule.</p>
+				<form class="uk-form-stacked" method="post" action="?id=57497&sieges">
+					<div class="uk-margin">
+													<h3 class="gilroy">Sièges</h3>
+							<div class="uk-grid-small" uk-grid>
+								<div class="uk-width-1-4@s">
+									<label>
+										<p>Type 1</p><img alt="Modele de siege choisi" width='75' src="../assets/img/opt/persobus/siege1.png">
+										<p><input class="uk-radio" type="radio" name="radio3" value="1" ></p>
+									</label>
+								</div>
+								<div class="uk-width-1-4@s">
+									<label>
+										<p>Type 2</p><img alt="Modele de siege choisi" width='75' src="../assets/img/opt/persobus/siege2.png">
+										<p><input class="uk-radio" type="radio" name="radio3" value="2" ></p>
+									</label>
+								</div>
+								<div class="uk-width-1-4@s">
+									<label>
+										<p>Type 3</p><img alt="Modele de siege choisi" width='75' src="../assets/img/opt/persobus/siege3.png">
+										<p><input class="uk-radio" type="radio" name="radio3" value="3" ></p>
+									</label>
+								</div>
+								<div class="uk-width-1-4@s">
+									<label>
+										<p>Type 4</p><img alt="Modele de siege choisi" width='75' src="../assets/img/opt/persobus/siege4.png">
+										<p><input class="uk-radio" type="radio" name="radio3" value="4" checked="checked"></p>
+									</label>
+								</div>
+							</div>
+												<h3 class="gilroy">Revêtement de la sellerie</h3>
+						<p>Vous pouvez avoir un aperçu des couleurs de chaque revêtement en cliquant sur le nom de la couleur correspondante.</p>
+						<div class="uk-grid-small uk-text-center" uk-grid>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 1</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu1/tissu1_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="1" ><label> <a uk-tooltip="title: <img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu1/tissu1_1.jpg'>">Marron</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="2" ><label> <a uk-tooltip="title: <img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu1/tissu1_2.jpg'>">Rouge</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="3" ><label> <a uk-tooltip="title: <img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu1/tissu1_3.jpg'>">Turquoise</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="4" ><label> <a uk-tooltip="title: <img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu1/tissu1_4.jpg'>">Jaune</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 2</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu2/tissu2_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="10" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu2/tissu2_1.jpg'>" target="_blank">Bleu</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="11" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu2/tissu2_2.jpg'>" target="_blank">Taupe</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="12" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu2/tissu2_3.jpg'>" target="_blank">Vert</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="13" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu2/tissu2_4.jpg'>" target="_blank">Orange</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 3</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu3/tissu3_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="20" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu3/tissu3_1.jpg'>" target="_blank">Marron</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="21" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu3/tissu3_2.jpg'>" target="_blank">Vert</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="22" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu3/tissu3_3.jpg'>" target="_blank">Rouge</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="23" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu3/tissu3_4.jpg'>" target="_blank">Bleu</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 4</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu4/tissu4_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="30" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu4/tissu4_1.jpg'>" target="_blank">Bleu</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="31" checked="checked"><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu4/tissu4_2.jpg'>" target="_blank">Vert</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="32" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu4/tissu4_3.jpg'>" target="_blank">Rouge</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="33" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu4/tissu4_4.jpg'>" target="_blank">Noir</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 5</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu5/tissu5_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="40" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu5/tissu5_1.jpg'>" target="_blank">Gris</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="41" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu5/tissu5_2.jpg'>" target="_blank">Violet</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="42" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu5/tissu5_3.jpg'>" target="_blank">Rouge</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="43" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu5/tissu5_4.jpg'>" target="_blank">Multicolor</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 6</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu6/tissu6_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="50" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu6/tissu6_1.jpg'>" target="_blank">Mauve</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="51" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu6/tissu6_2.jpg'>" target="_blank">Vert</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="52" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu6/tissu6_3.jpg'>" target="_blank">Gris</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="53" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu6/tissu6_4.jpg'>" target="_blank">Jaune</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 7</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu7/tissu7_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="60" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu7/tissu7_1.jpg'>" target="_blank">Rouge</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="61" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu7/tissu7_2.jpg'>" target="_blank">Vert</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="62" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu7/tissu7_3.jpg'>" target="_blank">Bleu</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="63" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu7/tissu7_4.jpg'>" target="_blank">Sable</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Tissu 8</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/tissu8/tissu8_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="70" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu8/tissu8_1.jpg'>" target="_blank">Gris</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="71" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu8/tissu8_2.jpg'>" target="_blank">Bleu</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="72" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu8/tissu8_3.jpg'>" target="_blank">Jaune</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="73" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/tissu8/tissu8_4.jpg'>" target="_blank">Vert</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Cuir</p><img alt="Revetement de siege choisi" src="../assets/img/opt/persobus/revetsiege/cuir/cuir_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio1" value="80" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/cuir/cuir_1.jpg'>" target="_blank">Orange</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="81" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/cuir/cuir_2.jpg'>" target="_blank">Rouge</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="82" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/cuir/cuir_3.jpg'>" target="_blank">Marron</a></label><br>
+										<input class="uk-radio" type="radio" name="radio1" value="83" ><label> <a uk-tooltip="<img alt='Revetement de siege choisi' src='../assets/img/opt/persobus/revetsiege/cuir/cuir_4.jpg'>" target="_blank">Chocolat</a></label>
+									</p>
+							</div>
+						</div>
+
+						<h3 class="gilroy">Revêtement du sol</h3>
+						<p>Vous pouvez avoir un aperçu des couleurs de chaque revêtement en cliquant sur le nom de la couleur correspondante.</p>
+						<div class="uk-grid-small uk-text-center" uk-grid>
+															<div class="uk-width-1-3@s">
+									<label>
+										<p>PVC 1</p><img alt="Revetement de sol choisi" src="../assets/img/opt/persobus/revetsol/pvc1/pvc1_1.jpg">
+										<p>
+										<p><input class="uk-radio" type="radio" name="radio2" value="10" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc1/pvc1_1.jpg'>" target="_blank">Bleu ciel</a></label><br>
+											<input class="uk-radio" type="radio" name="radio2" value="11" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc1/pvc1_2.jpg'>" target="_blank">Sable</a></label><br>
+											<input class="uk-radio" type="radio" name="radio2" value="12" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc1/pvc1_3.jpg'>" target="_blank">Gris</a></label><br>
+											<input class="uk-radio" type="radio" name="radio2" value="13" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc1/pvc1_4.jpg'>" target="_blank">Vert</a></label>
+										</p>
+								</div>
+														<div class="uk-width-1-3@s">
+								<label>
+									<p>PVC 2</p><img alt="Revetement de sol choisi" src="../assets/img/opt/persobus/revetsol/pvc2/pvc2_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio2" value="20" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc2/pvc2_1.jpg'>" target="_blank">Gris</a></label><br>
+										<input class="uk-radio" type="radio" name="radio2" value="21" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc2/pvc2_2.jpg'>" target="_blank">Bleu</a></label><br>
+										<input class="uk-radio" type="radio" name="radio2" value="22" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc2/pvc2_3.jpg'>" target="_blank">Vert</a></label><br>
+										<input class="uk-radio" type="radio" name="radio2" value="23" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/pvc2/pvc2_4.jpg'>" target="_blank">Marron</a></label>
+									</p>
+							</div>
+							<div class="uk-width-1-3@s">
+								<label>
+									<p>Parquet</p><img alt="Revetement de sol choisi" src="../assets/img/opt/persobus/revetsol/parquet/parquet_1.jpg">
+									<p>
+									<p><input class="uk-radio" type="radio" name="radio2" value="30" checked="checked"><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/parquet/parquet_1.jpg'>" target="_blank">Taiga</a></label><br>
+										<input class="uk-radio" type="radio" name="radio2" value="31" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/parquet/parquet_2.jpg'>" target="_blank">Sierra</a></label><br>
+										<input class="uk-radio" type="radio" name="radio2" value="32" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/parquet/parquet_3.jpg'>" target="_blank">Toundra</a></label><br>
+										<input class="uk-radio" type="radio" name="radio2" value="33" ><label> <a uk-tooltip="<img alt='Revetement de sol choisi' src='../assets/img/opt/persobus/revetsol/parquet/parquet_4.jpg'>" target="_blank">Savannah</a></label>
+									</p>
+							</div>
+													</div>
+
+
+						<h3 class="gilroy">Barres de maintien</h3>
+						<div class="uk-grid-small" uk-grid>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Inox</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_1.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="1" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Jaune</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_2.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="2" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Blanc</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_3.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="3" checked="checked"></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Vert</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_4.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="4" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Bleu</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_5.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="5" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Rouge</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_6.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="6" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Lilas</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_7.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="7" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Gris</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_8.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="8" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Noir</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_9.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="9" ></p>
+								</label>
+							</div>
+							<div class="uk-width-1-5@s">
+								<label>
+									<p>Orange</p><img alt="Barres de maintien choisies" width='75' src="../assets/img/opt/persobus/barres_maintien_10.png">
+									<p><input class="uk-radio" type="radio" name="radio4" value="10" ></p>
+								</label>
+							</div>
+						</div>
+					</div>
+					<p>La personnalisation de votre véhicule coutera 15000 € et entrainera une immobilisation de 10 jours. L'état intérieur de votre véhicule sera également amélioré (5% par changement, 10% pour les revêtements de sol).</p>
+					</p>
+					<p class="uk-text-right">
+						<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+						<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+					</p>
+				</form>
+			</div>
+		</div>
+	</div>
+<hr>
+<div class="uk-child-width-1-3@m uk-child-width-1-2@m" uk-grid>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy uk-text-center">Option d'usine</h3>
+			<ul class="uk-list">
+									<li>Agenouillement :  <img alt="Agenouillement" src="https://transport-manager.net/assets/img/opt/agenouillement.png" width="20" /><br> </li>
+					<li>Emplacement UFR :  <img alt="Emplacement UFR, accessible aux fauteuils roulants" src="https://transport-manager.net/assets/img/opt/pmr.png" width="20" /><br> </li>
+											<li>Plateforme Rétractable :  <img alt="Palette retractable" src="https://transport-manager.net/assets/img/opt/palette.png" width="20" /> Electrique<br> </li>
+										<li>Climatisation : <img alt="Climatisation" src="https://transport-manager.net/assets/img/opt/climatisation.png" width="20"/> Climatisation </li>
+					<li>Portes : 2 portes électriques</li>
+					<li>Pré câblage Self-service : Oui</li>
+											<li>Vitre anti-agression : Non</li>
+										<li>Vitres teintées : Non</li>
+											<li>Baies basses : Non</li>
+																		</ul>
+		</div>
+	</div>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy uk-text-center">Option d'atelier</h3>
+			<div class="uk-form-stacked">
+				<div class="uk-margin">
+					<div class="uk-form-controls">
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Balise priorité de feu" src="https://transport-manager.net/assets/img/opt/balise.png" width="25" /> Balise priorité de feu</label><br>
+													<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Boutons self-service" src="https://transport-manager.net/assets/img/opt/selfservice.png" width="25" /> Boutons self-service</label><br>
+												<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Boutons arrêts demandés supplémentaires" src="https://transport-manager.net/assets/img/opt/stop.png" width="25" /> Boutons arrêts demandés supplémentaires</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Caméra de vidéo-protection" src="https://transport-manager.net/assets/img/opt/camera.png" width="25" /> Caméra de vidéo-protection</label><br>
+													<label><input class="uk-checkbox" type="checkbox" checked disabled> <img alt="Panneau de pub arrière" src="https://transport-manager.net/assets/img/opt/pubar.png" width="25" /> Panneau de pub arrière</label><br>
+							<label><input class="uk-checkbox" type="checkbox" checked disabled> <img alt="Panneau de pub avant" src="https://transport-manager.net/assets/img/opt/pubav.png" width="25" /> Panneau de pub avant</label><br>
+							<label><input class="uk-checkbox" type="checkbox" checked disabled> <img alt="Panneau de pub latéral" src="https://transport-manager.net/assets/img/opt/publat.png" width="25" /> Panneau de pub latéral</label><br>
+												<!-- <label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Rack à bagages" src="https://transport-manager.net/assets/img/opt/rackbagages.png" width="25"/> Rack à bagages</label><br>
+												<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Rack à vélo" src="https://transport-manager.net/assets/img/opt/rackvelo.png" width="25"/> Rack à vélo</label><br>-->
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Ethylotest Anti Démarrage" src="https://transport-manager.net/assets/img/opt/ethylo.png" width="25" /> Éthylotest Anti-Démarrage</label><br>
+						<label><input class="uk-checkbox" type="checkbox" checked disabled> <img alt="Radio FM" src="https://transport-manager.net/assets/img/opt/radio.png" width="25" /> Radio FM</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Wifi" src="https://transport-manager.net/assets/img/opt/wifi.png" width="25" /> Wifi</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Ports USB" src="https://transport-manager.net/assets/img/opt/usb.png" width="25" /> Ports USB</label><br>
+					</div>
+											<div class="uk-margin uk-text-center">
+							<button class="uk-button uk-button-primary" uk-toggle="target: #options"><i class="fa-solid fa-plus"></i> Ajouter</button>
+						</div>
+						<div class="uk-margin uk-text-center">
+							<button class="uk-button uk-button-danger" uk-toggle="target: #anoptions"><i class="fa-solid fa-minus"></i> Retirer</button>
+						</div>
+									</div>
+			</div>
+		</div>
+	</div>
+	<div>
+		<div class="uk-card uk-card-muted uk-card-body">
+			<h3 class="gilroy uk-text-center">Option SAEIV</h3>
+			<div class="uk-form-stacked">
+				<div class="uk-margin">
+					<div class="uk-form-controls">
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Bandeau Info LED" src="https://transport-manager.net/assets/img/opt/bandeau.png" width="25" /> Bandeau lumineux</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Ecran TFT" src="https://transport-manager.net/assets/img/opt/ecran.png" width="25" /> Écran TFT</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Annonces Sonores" src="https://transport-manager.net/assets/img/opt/hp.png" width="25" /> Haut-parleurs</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Pupitre conducteur" src="https://transport-manager.net/assets/img/opt/pupitre.png" width="25" /> Pupitre conducteur</label><br>
+						<label><input class="uk-checkbox" type="checkbox"  disabled> <img alt="Terminal phonie" src="https://transport-manager.net/assets/img/opt/phonie.png" width="25" /> Téléphone radio</label>
+					</div>
+											<div class="uk-margin uk-text-center">
+							<button class="uk-button uk-button-primary" uk-toggle="target: #sai"><i class="fa-solid fa-plus"></i> Ajouter</button>
+						</div>
+						<div class="uk-margin uk-text-center">
+							<button class="uk-button uk-button-danger" uk-toggle="target: #supsai"><i class="fa-solid fa-minus"></i> Retirer</button>
+						</div>
+									</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+						<div id="changer-depot" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Changer de dépôt</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&depot">
+									<div class="uk-margin">
+										<label class="uk-form-label" for="form-stacked-select">Choisissez un nouveau dépôt</label>
+										<div class="uk-form-controls">
+											<select class="uk-select" id="form-stacked-select" name="newdepot">
+												<option></option>													<option value="9863">Rochepinard</option>
+																							</select>
+										</div>
+									</div>
+									<p class="uk-text-right">
+										<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+										<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+						<div id="changer-num" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Modifier le numéro de parc</h2>
+								<p>Vous pouvez changer le numéro de parc de votre véhicule ici :</p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&numparc">
+									<div class="uk-margin">
+										<label class="uk-form-label" for="form-stacked-text">Nouveau numéro</label>
+										<div class="uk-form-controls">
+											<input name="numparc" class="uk-input" id="form-stacked-text" type="text" value="051 E">
+										</div>
+									</div>
+									<p class="uk-text-right">
+										<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+										<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+						<div id="renovation-moteur" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Rénovation</h2>
+								<p>En rénovant l'état technique du véhicule, vous réduisez le risque de pannes lourdes. L'état ne pourra dépasser les 90%.<br></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&renov">
+									<div class="uk-margin">
+										<div class="uk-form-label"></div>
+										<div class="uk-form-controls">
+											<label><input class="uk-radio" type="radio" name="renov" value="1" required> Rénovation légère (+ 10% - 8 jours de travaux pour 15000 €)</label><br>
+											<label><input class="uk-radio" type="radio" name="renov" value="2" required> Rénovation importante (+ 20% - 14 jours de travaux pour 28000 €)</label><br>
+											<label><input class="uk-radio" type="radio" name="renov" value="3" required> Rénovation majeure (+ 30% - 20 jours de travaux pour 40000 €)</label><br>
+										</div>
+										<p class="uk-text-right">
+											<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+											<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+										</p>
+									</div>
+								</form>
+							</div>
+						</div>
+						<div id="renovation-interieur" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Rénovation intérieure</h2>
+								<p>La rénovation intérieure permet d'améliorer le confort de vos anciens bus</p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&renovint">
+									<div class="uk-margin">
+										<div class="uk-form-label"></div>
+										<div class="uk-form-controls">
+											<label><input class="uk-radio" type="radio" name="renov" value="1" required> Remise en état des affichages (3% - 1 jour - 600 €)</label><br>
+											<label><input class="uk-radio" type="radio" name="renov" value="2"> Remise en état des barres de maintien (10% - 2 jours - 1500 €)</label><br>
+											<label><input class="uk-radio" type="radio" name="renov" value="3"> Réparation de la Sellerie (20% - 7 jours - 2300 €)</label><br>
+											<label><input class="uk-radio" type="radio" name="renov" value="4"> Remise en état du revêtement du sol (30% - 15 jours - 3100 €)</label>
+										</div>
+									</div>
+									<p class="uk-text-right">
+										<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+										<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+						<div id="changement-girouettes" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Modifier les girouettes</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&changir">
+									<div class="uk-margin">
+										<label for="girav">Avant</label>
+										<div class="uk-form-controls">
+											<select class="uk-select" id="girav" name="girav">
+																																				<option value="3" >Diodes (1000 €)</option>
+												<option value="6" selected='selected'>Diodes blanches (Actuelle)</option>
+												<option value="4" >Diodes couleurs (1650 €)</option>
+												<option value="8" >Diodes couleurs blanches (1950 €)</option>
+											</select>
+										</div>
+									</div>
+									<div class="uk-margin">
+										<label for="girlat">Latéral</label>
+										<div class="uk-form-controls">
+											<select class="uk-select" id="girlat" name="girlat">
+												<option value="0" >Pas de girouette </option>
+																								<option value="3" >Diodes (700 €)</option>
+												<option value="6" selected='selected'>Diodes blanches (Actuelle)</option>
+												<option value="4" >Diodes couleurs (1300 €)</option>
+												<option value="8" >Diodes couleurs blanches (1600 €)</option>
+											</select>
+										</div>
+									</div>
+									<div class="uk-margin">
+										<label for="girar">Arrière</label>
+										<div class="uk-form-controls">
+											<select class="uk-select" id="girar" name="girar">
+												<option value="0" >Pas de girouette </option>
+																								<option value="3" >Diodes (550 €)</option>
+												<option value="6" selected='selected'>Diodes blanches (Actuelle)</option>
+												<option value="4" >Diodes couleurs (900 €)</option>
+												<option value="8" >Diodes couleurs blanches (1150 €)</option>
+											</select>
+										</div>
+									</div>
+									<p class="uk-text-right">
+										<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+										<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+						<div id="billetique" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Ajouter un système de billettique</h2>
+								<p></p>
+								<label>
+									<form class="uk-form-stacked" method="post" action="?id=57497&billetique">
+										<p class="uk-text-right">
+										<div class="uk-overflow-auto">
+											<table class="uk-table uk-table-striped uk-table-small uk-table-hover uk-table-middle">
+												<caption class="tm-sr-only">Systèmes de billettique disponibles</caption>
+																							</table><br>
+										</div>
+										<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+										<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+										</p>
+									</form>
+							</div>
+						</div>
+						<div id="options" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Installer des options</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&adoptions">
+									<p class="uk-text-right">
+									<div class="uk-overflow-auto">
+										<table class="uk-table uk-table-striped uk-table-small uk-table-hover uk-table-middle">
+											<caption class="tm-sr-only">Options à installer</caption>
+											<tr><td><img alt="Balise priorité de feu" src="../assets/img/opt/balise.png" width="25"></td><td>Balise priorité de feu</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="priofeux" aria-label="Balise priorité de feu" id="priofeux" disabled/> </td></tr><tr><td><img alt="Boutons self-service" src="../assets/img/opt/selfservice.png" width="25"></td><td>Boutons self-service</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="btself" aria-label="Boutons self-service" id="btself" disabled/> </td></tr><tr><td><img alt="Boutons arrêts demandés supplémentaires" src="../assets/img/opt/stop.png" width="25"></td><td>Boutons arrêts demandés supplémentaires</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="btstop" aria-label="Boutons arrêts demandés supplémentaires" id="btstop" disabled/> </td></tr><tr><td><img alt="Caméra de vidéo-protection" src="../assets/img/opt/camera.png" width="25"></td><td>Caméra de vidéo-protection</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="camera" aria-label="Caméra de vidéo-protection" id="camera" disabled/> </td></tr><tr><td><img alt="Ethylotest Anti Démarrage" src="../assets/img/opt/ethylo.png" width="25"></td><td>Ethylotest Anti Démarrage</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="ead" aria-label="Ethylotest Anti Démarrage" id="ead" disabled/> </td></tr><tr><td><img alt="Wifi" src="../assets/img/opt/wifi.png" width="25"></td><td>Wifi</td><td>3 jours</td><td><input class="uk-checkbox" type="checkbox" name="wifi" aria-label="Wifi" id="wifi" disabled/> </td></tr><tr><td><img alt="Ports USB" src="../assets/img/opt/usb.png" width="25"></td><td>Ports USB</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="usb" aria-label="Ports USB" id="usb" disabled/> </td></tr>
+										</table> <br>
+									</div>
+
+									<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+									<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+
+						<div id="anoptions" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Retirer des options</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&supoptions">
+									<p>En cas de stock au maximum, l'option retirée sera supprimée.</p>
+									<div class="uk-overflow-auto">
+										<table class="uk-table uk-table-striped uk-table-small uk-table-hover uk-table-middle">
+											<caption class="tm-sr-only">Options à retirer</caption>
+											<tr><td><img alt="Panneau de pub arrière" src="../assets/img/opt/pubar.png" width="25"></td><td>Panneau de pub arrière</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="pubar" aria-label="Panneau de pub arrière" id="pubar" /> </td></tr><tr><td><img alt="Panneau de pub avant" src="../assets/img/opt/pubav.png" width="25"></td><td>Panneau de pub avant</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="pubav" aria-label="Panneau de pub avant" id="pubav" /> </td></tr><tr><td><img alt="Panneau de pub latéral" src="../assets/img/opt/publat.png" width="25"></td><td>Panneau de pub latéral</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="publat" aria-label="Panneau de pub latéral" id="publat" /> </td></tr><tr><td><img alt="Radio FM" src="../assets/img/opt/radio.png" width="25"></td><td>Radio FM</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="radio" aria-label="Radio FM" id="radio" /> </td></tr>
+										</table> <br>
+									</div>
+
+									<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+									<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+
+						<div id="sai" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Installer des options SAEIV</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&adoptionssai">
+									<p class="uk-text-right">
+									<div class="uk-overflow-auto">
+										<table class="uk-table uk-table-striped uk-table-small uk-table-hover uk-table-middle">
+											<caption class="tm-sr-only">Options SAEIV à installer</caption>
+											<tr><td><img alt="Terminal phonie" src="../assets/img/opt/phonie.png" width="25"><td>Téléphone radio</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="phonie" aria-label="Terminal phonie" id="phonie" disabled/> </td></tr><tr><td><img alt="Annonces Sonores" src="../assets/img/opt/hp.png" width="25"><td>Haut-parleurs</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="annsono" aria-label="Annonces Sonores" id="annsono" disabled/> </td></tr><tr><td><img alt="Bandeau Info LED" src="../assets/img/opt/bandeau.png" width="25"><td>Bandeau lumineux</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="infoled" aria-label="Bandeau Info LED" id="infoled" disabled/> </td></tr><tr><td><img alt="Ecran TFT" src="../assets/img/opt/ecran.png" width="25"><td>Écran TFT</td><td>2 jours</td><td><input class="uk-checkbox" type="checkbox" name="lcd" aria-label="Ecran TFT" id="lcd" disabled/> </td></tr><tr><td><img alt="Pupitre conducteur" src="../assets/img/opt/pupitre.png" width="25"><td>Pupitre conducteur</td><td>1 jour</td><td><input class="uk-checkbox" type="checkbox" name="pupitre" aria-label="Pupitre conducteur" id="pupitre" disabled/> </td></tr>										</table> <br>
+									</div>
+									<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+									<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+
+						<div id="supsai" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Retirer des options SAEIV</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&supoptionssai">
+									<p class="uk-text-right">En cas de stock au maximum, l'option retirée sera supprimée.</p>
+									<div class="uk-overflow-auto">
+										<table class="uk-table uk-table-striped uk-table-small uk-table-hover uk-table-middle">
+											<caption class="tm-sr-only">Options SAEIV à retirer</caption>
+																					</table> <br>
+									</div>
+									<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+									<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									</p>
+								</form>
+							</div>
+						</div>
+
+						<div id="swap" class="uk-modal-container" uk-modal>
+							<div class="uk-modal-dialog uk-modal-body">
+								<h2 class="gilroy uk-modal-title">Echanger les affectations avec</h2>
+								<p></p>
+								<form class="uk-form-stacked" method="post" action="?id=57497&swap">
+									<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+
+									<div class="uk-overflow-auto">
+										<table class="uk-table uk-table-striped uk-table-small uk-table-hover uk-table-middle">
+											<caption class="tm-sr-only">Véhicules avec qui échanger les affectations</caption>
+											<thead>
+												<tr>
+													<th scope="col" class="uk-width-auto" rowspan="2">N°</th>
+													<th scope="col" class="uk-width-medium uk-visible@m" rowspan="2">Véhicules</th>
+													<th scope="col" class="uk-width-auto uk-visible@m" rowspan="2"></th>
+																											<th scope="col" class="uk-width-auto uk-text-center" colspan="3">Semaine</th>
+														<th scope="col" class="uk-width-auto uk-text-center" colspan="3">Samedi</th>
+														<th scope="col" class="uk-width-auto uk-text-center" colspan="2">Dimanche</th>
+																									</tr>
+												<tr>
+													<th scope="col" class="uk-width-auto uk-text-center">HC</th>
+													<th scope="col" class="uk-width-auto uk-text-center">HP</th>
+													<th scope="col" class="uk-width-auto uk-text-center">HS</th>
+																										<th scope="col" class="uk-width-auto uk-text-center">HC</th>
+													<th scope="col" class="uk-width-auto uk-text-center">HP</th>
+													<th scope="col" class="uk-width-auto uk-text-center">HS</th>
+																										<th scope="col" class="uk-width-auto uk-text-center">HC</th>
+													<th scope="col" class="uk-width-auto uk-text-center">HP</th>
+																									</tr>
+											</thead>
+											<tbody>
+														<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="161875" aria-label="Choisir le véhicule 290">
+								<a href="vehicle.php?id=161875" target="_blank">290</a>
+				</td>
+				<td class="uk-visible@m">Van Hool New A360</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="162335" aria-label="Choisir le véhicule 301">
+								<a href="vehicle.php?id=162335" target="_blank">301</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="162336" aria-label="Choisir le véhicule 302">
+								<a href="vehicle.php?id=162336" target="_blank">302</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="162809" aria-label="Choisir le véhicule 303">
+								<a href="vehicle.php?id=162809" target="_blank">303</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="162810" aria-label="Choisir le véhicule 304">
+								<a href="vehicle.php?id=162810" target="_blank">304</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="163490" aria-label="Choisir le véhicule 305">
+								<a href="vehicle.php?id=163490" target="_blank">305</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="163491" aria-label="Choisir le véhicule 306">
+								<a href="vehicle.php?id=163491" target="_blank">306</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164163" aria-label="Choisir le véhicule 307">
+								<a href="vehicle.php?id=164163" target="_blank">307</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164164" aria-label="Choisir le véhicule 308">
+								<a href="vehicle.php?id=164164" target="_blank">308</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164941" aria-label="Choisir le véhicule 309">
+								<a href="vehicle.php?id=164941" target="_blank">309</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164942" aria-label="Choisir le véhicule 310">
+								<a href="vehicle.php?id=164942" target="_blank">310</a>
+				</td>
+				<td class="uk-visible@m">Iveco Urbanway 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="161874" aria-label="Choisir le véhicule 501">
+								<a href="vehicle.php?id=161874" target="_blank">501</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164451" aria-label="Choisir le véhicule 502">
+								<a href="vehicle.php?id=164451" target="_blank">502</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164452" aria-label="Choisir le véhicule 503">
+								<a href="vehicle.php?id=164452" target="_blank">503</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164453" aria-label="Choisir le véhicule 504">
+								<a href="vehicle.php?id=164453" target="_blank">504</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164454" aria-label="Choisir le véhicule 505">
+								<a href="vehicle.php?id=164454" target="_blank">505</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164455" aria-label="Choisir le véhicule 506">
+								<a href="vehicle.php?id=164455" target="_blank">506</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#da251c;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=25">1</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164456" aria-label="Choisir le véhicule 507">
+								<a href="vehicle.php?id=164456" target="_blank">507</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164457" aria-label="Choisir le véhicule 508">
+								<a href="vehicle.php?id=164457" target="_blank">508</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164458" aria-label="Choisir le véhicule 509">
+								<a href="vehicle.php?id=164458" target="_blank">509</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164459" aria-label="Choisir le véhicule 510">
+								<a href="vehicle.php?id=164459" target="_blank">510</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#00aead;">
+			<a class="uk-link-reset" style="color:#ffffff !important;" href="line.php?id=28">4</a>
+		</span>					</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">		<span class="tm-ligne" style="background-color:#f3ab01;">
+			<a class="uk-link-reset" style="color:#000000 !important;" href="line.php?id=27">3</a>
+		</span>					</td>
+											</tr>
+		<tr>
+							<td><input class="uk-radio" type="radio" name="choix" value="164460" aria-label="Choisir le véhicule 511">
+								<a href="vehicle.php?id=164460" target="_blank">511</a>
+				</td>
+				<td class="uk-visible@m">Man Lion s City 12</td>
+				<td class="uk-visible@m" data-tm-valeur="Disponible"></td>
+									<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+										<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+					<td class="uk-text-center">	<span class="tm-ligne" style="color: black;">-</span>
+						</td>
+											</tr>
+											</tbody>
+										</table>
+										<br>
+									</div>
+									<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+									<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+								</form>
+							</div>
+						</div>
+
+					
+					<hr>
+					<h3 class="gilroy uk-text-center">Argus : 226 054 €</h3>
+
+					
+
+						<div class="uk-child-width-1-4@m uk-child-width-1-2@m uk-grid-small uk-text-center" uk-grid>
+							<div>
+								<div class="uk-card uk-card-muted uk-card-body">
+									<h3 class="gilroy">Vendre sur le marché</h3>
+									<p>Prix entre :<br>
+										192 146 € et 248 659 €<h5 class='uk-text-danger'>Revente possible le 14/04/2027.</h5></p>
+
+
+									 <button class="uk-button uk-button-primary" type="button" uk-toggle="target: #vente-hdv" disabled><i class="fa-solid fa-money-check"></i> VENDRE</button><br><br>
+																					<button class="uk-button uk-button-primary" type="button" uk-toggle="target: #vente-hdvi" disabled><i class="fa-solid fa-money-bill-transfer"></i> VENDRE DANS L'ALLIANCE</button>
+
+
+											<div id="vente-hdvi" uk-modal>
+												<div class="uk-modal-dialog uk-modal-body">
+													<h2 class="gilroy uk-modal-title">Mettre en vente sur le HDV Interne à l'alliance</h2>
+													<p>Pour mettre en vente votre véhicule sur le HDV interne à l'alliance, écrivez un prix entre<br> 192 146 et 248 659 €. </p>
+													<form class="uk-form-stacked" method="post" action="?id=57497&hdvi">
+														<div class="uk-margin">
+															<label class="uk-form-label" for="form-stacked-text">Prix :</label>
+															<div class="uk-form-controls">
+																<input name="prix" class="uk-input" id="form-stacked-text" type="number">
+															</div>
+														</div>
+														<div class="uk-margin">
+															<label class="uk-form-label" for="form-stacked-text">Réserver au joueur <i>(Facultatif)</i>:</label>
+															<div class="uk-form-controls">
+																<input name="joueur" class="uk-input" id="form-stacked-text" type="texte">
+															</div>
+														</div>
+														<p class="uk-text-right">
+															<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+															<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+														</p>
+													</form>
+												</div>
+											</div>
+
+
+
+																		<div id="vente-hdv" uk-modal>
+										<div class="uk-modal-dialog uk-modal-body">
+											<h2 class="gilroy uk-modal-title">Mettre en vente sur le HDV</h2>
+											<p>Pour mettre en vente votre véhicule sur le HDV, écrivez un prix entre<br> 192 146 et 248 659 €. </p>
+											<form class="uk-form-stacked" method="post" action="?id=57497&hdv">
+												<div class="uk-margin">
+													<label class="uk-form-label" for="form-stacked-text">Prix :</label>
+													<div class="uk-form-controls">
+														<input name="prix" class="uk-input" id="form-stacked-text" type="number">
+													</div>
+												</div>
+												<div class="uk-margin">
+													<label class="uk-form-label" for="form-stacked-text">Réserver au joueur <i>(Facultatif)</i>:</label>
+													<div class="uk-form-controls">
+														<input name="joueur" class="uk-input" id="form-stacked-text" type="texte">
+													</div>
+												</div>
+												<p class="uk-text-right">
+													<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+													<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+												</p>
+											</form>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div>
+								<div class="uk-card uk-card-muted uk-card-body">
+									<h3 class="gilroy">Vendre aux enchères</h3>
+									<p>Prix de départ doit être fixé entre :<br>
+										169 541 € et 226 054 €<h5 class='uk-text-danger'>Revente possible le 14/04/2027.</h5></p>
+
+
+									 <button class="uk-button uk-button-primary" type="button" uk-toggle="target: #vente-enchere" disabled><i class="fa-solid fa-money-bill-trend-up"></i> VENDRE</button> 								<div id="vente-enchere" uk-modal>
+									<div class="uk-modal-dialog uk-modal-body">
+										<h2 class="gilroy uk-modal-title">Mettre en vente aux enchères</h2>
+										<p>Pour mettre en vente votre véhicule aux enchères, écrivez un prix entre<br> 169 541 et 226 054 €.<br>
+											L'enchère débutera sous 2 jours à 12h.<br>
+											Les enchérisseurs auront ensuite 48h pour proposer leurs offres.<br>
+											Une fois qu'un joueur aura gagné, il aura 48h pour récupérer son gain.</p>
+										<form class="uk-form-stacked" method="post" action="?id=57497&enchere">
+											<div class="uk-margin">
+												<label class="uk-form-label" for="form-stacked-text">Prix de départ :</label>
+												<div class="uk-form-controls">
+													<input name="prix" class="uk-input" id="form-stacked-text" type="number">
+												</div>
+											</div>
+											<p class="uk-text-right">
+												<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+												<button class="uk-button uk-button-primary" type="submit"><i class="fa-solid fa-save uk-margin-small-right"></i>Valider</button>
+											</p>
+										</form>
+									</div>
+								</div>
+								</div>
+							</div>
+							<div>
+								<div class="uk-card uk-card-muted uk-card-body">
+									<h3 class="gilroy">Vente directe</h3>
+									<p>Prix :<br>
+										169 541 €<h5 class='uk-text-danger'>Revente possible le 14/04/2027.</h5></p>
+									<button class="uk-button uk-button-primary uk-margin-small-right" type="button" uk-toggle="target: #vente-direct" disabled><i class="fa-solid fa-money-from-bracket"></i> Vendre</button>
+								</div>
+								<div id="vente-direct" uk-modal>
+									<div class="uk-modal-dialog uk-modal-body">
+										<form method="post" action="?id=57497&vente=1">
+											<h2 class="gilroy uk-modal-title">Vendre le véhicule à la concession</h2>
+											<p>La concession vous fait une offre de 169 541 € pour racheter votre véhicule, vous pouvez accepter ou refuser l'offre.</p>
+											<p class="uk-text-right">
+												<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+												<button class="uk-button uk-button-primary" type="submit">Vendre</button>
+											</p>
+										</form>
+									</div>
+								</div>
+							</div>
+							<div>
+								<div class="uk-card uk-card-muted uk-card-body">
+									<h3 class="gilroy">Réformer le véhicule</h3>
+									<p>Prix : <br>
+										22 605 €<h5 class='uk-text-danger'>Revente possible le 14/04/2027.</h5></p>
+									<button class="uk-button uk-button-primary uk-margin-small-right" type="button" uk-toggle="target: #reforme" disabled><i class="fa-solid fa-trash-can"></i> Réformer</button>
+								</div>
+								<div id="reforme" uk-modal>
+									<div class="uk-modal-dialog uk-modal-body">
+										<form method="post" action="?id=57497&vente=2">
+											<h2 class="gilroy uk-modal-title">Réformer le véhicule</h2>
+											<p>Le véhicule sera racheter par une casse spécialisée dans les véhicules de transport en commun.
+												Offre de reprise : 22 605 €<br>
+												ATTENTION : L'action est irréversible !</p>
+											<p class="uk-text-right">
+												<button class="uk-button uk-button-default uk-modal-close" type="button">Annuler</button>
+												<button class="uk-button uk-button-primary" type="submit">Réformer</button>
+											</p>
+										</form>
+									</div>
+																</div>
+							</div>
+						</div>
+				</div>
+			</section>
+			<div id="help" uk-modal>
+				<div class="uk-modal-dialog uk-modal-body">
+					<h2 class="uk-modal-title">Aide</h2>
+					<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+					<p>Pour plus d'information, vous pouvez consulter la <a href="/faq/" target="_blank">foire aux questions</a>.</p>
+					<p class="uk-text-right">
+						<button class="uk-button uk-button-default uk-modal-close" type="button">Fermer</button>
+					</p>
+				</div>
+			</div>
+			
+</main>
+<section id="footer" role="contentinfo" aria-label="Pied de page" class="uk-section uk-text-small gilroy uk-visible@l">
+	<hr>
+	<div class="uk-container uk-container-large">
+		<div class="uk-position-relative" uk-grid>
+			<div class="uk-position-left uk-hidden@xl uk-visible@l">
+				<p class="uk-text-small">© 2018-2026 AGTM</p>
+			</div>
+			<div class="uk-position-left uk-visible@xl">
+				<p class="uk-text-small">© 2018-2026  TRANSPORT MANAGER. TOUS DROITS RÉSERVÉS.</p>
+			</div>
+			<div class="uk-position-right">
+				<ul class="uk-subnav uk-subnav-divider">
+					<li><a href="../rules.php">Règlements</a></li>
+					<li><a href="../legal.php">Mentions légales</a></li>
+					<li><a href="../contact.php">Contact</a></li>
+					<li><a href="javascript:tarteaucitron.userInterface.openPanel();">Gestion des cookies</a></li>
+					<li><a href="../changelogs">Version 2.11</a></li>
+					<li><a class="uk-icon-link uk-button-facebook" href="https://www.facebook.com/TM.jeu" target="_blank" rel="noopener" aria-label="Facebook, nouvel onglet"><i class="fab fa-facebook-f" aria-hidden="true"></i></a></li>
+					<li><a class="uk-icon-link uk-button-instagram" href="https://instagram.com/tmlejeu" target="_blank" rel="noopener" aria-label="Instagram, nouvel onglet"><i class="fab fa-instagram" aria-hidden="true"></i></a></li>
+					<li><a class="uk-icon-link uk-button-twitter" href="https://twitter.com/tmlejeu" target="_blank" rel="noopener" aria-label="X (Twitter), nouvel onglet"><i class="fab fa-x-twitter" aria-hidden="true"></i></a></li>
+					<li><a class="uk-icon-link uk-button-youtube" href="https://www.youtube.com/channel/UCQLiKCP1aiPBFUVI6OGDdww" target="_blank" rel="noopener" aria-label="YouTube, nouvel onglet"><i class="fab fa-youtube" aria-hidden="true"></i></a></li>
+									</ul>
+			</div>
+		</div>
+	</div>
+</section>
+
+
+<!-- Import jQuery -->
+<script src="//ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+<script>window.jQuery || document.write('<script src="js/vendor/jquery-3.3.1.min.js"><\/script>')</script>
+
+	<!-- Import Trumbowyg -->
+	<script src="../assets/trumbowyg/dist/trumbowyg.min.js"></script>
+
+	<!-- Import Trumbowyg plugins... -->
+	<script src="../assets/trumbowyg/dist/plugins/upload/trumbowyg.cleanpaste.min.js"></script>
+	<script src="../assets/trumbowyg/dist/plugins/upload/trumbowyg.pasteimage.min.js"></script>
+
+	<!-- Init Trumbowyg -->
+	<script>
+		// Doing this in a loaded JS file is better, I put this here for simplicity
+		// Sur Android (tablettes/telephones), l'editeur riche (zone contenteditable) bloque parfois la saisie
+		// au clavier (ticket #1395). On garde alors une zone de texte simple, convertie en HTML a l'envoi.
+		(function () {
+			var estAndroid = /Android/i.test(navigator.userAgent || '');
+			var ids = ['#my-editor', '#my-editor2', '#my-editor3', '#my-editor4', '#my-editor5'];
+			ids.forEach(function (id) {
+				var $ta = $(id);
+				if (!$ta.length) return;
+				if (!estAndroid) {
+					$ta.trumbowyg();
+					return;
+				}
+				// Contenu deja present (HTML) -> texte brut
+				var brut = $ta.val() || '';
+				if (brut.indexOf('<') > -1 || brut.indexOf('&') > -1) {
+					brut = brut.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, '');
+					var tmp = document.createElement('textarea');
+					tmp.innerHTML = brut;
+					$ta.val(tmp.value);
+				}
+				// A l'envoi : texte brut -> HTML (echappement + retours a la ligne)
+				$ta.closest('form').on('submit', function () {
+					var v = $ta.val() || '';
+					v = v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>');
+					$ta.val(v);
+				});
+			});
+		})();
+		
+		// Fonction pour collecter le sucre d'orge depuis le footer
+		function collectSucreFooter(encrypted) {
+			var currentPath = window.location.pathname;
+			var sucrePath = "assets/sucredorge.php";
+			
+			if (currentPath.includes('/jeu/') || currentPath.includes('/admin5649/') || currentPath.includes('/faq/') || currentPath.includes('/alliance/') || currentPath.includes('/blog/') || currentPath.includes('/cms/')) {
+				sucrePath = "../assets/sucredorge.php";
+			}
+			
+			fetch(sucrePath, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded',
+				},
+				body: 'sucre=' + encodeURIComponent(encrypted)
+			})
+			.then(response => response.json())
+			.then(data => {
+				if (data.success) {
+					if (typeof UIkit !== 'undefined') {
+						UIkit.notification({
+							message: '<span uk-icon="icon: check"></span> ' + data.message,
+							status: 'success',
+							pos: 'top-center',
+							timeout: 3000
+						});
+					}
+					setTimeout(() => location.reload(), 1500);
+				} else {
+					if (typeof UIkit !== 'undefined') {
+						UIkit.notification({
+							message: '<span uk-icon="icon: close"></span> ' + data.message,
+							status: 'danger',
+							pos: 'top-center',
+							timeout: 3000
+						});
+					}
+				}
+			})
+			.catch(error => {
+				if (typeof UIkit !== 'undefined') {
+					UIkit.notification({
+						message: '<span uk-icon="icon: warning"></span> Erreur lors de la collecte',
+						status: 'danger',
+						pos: 'top-center',
+						timeout: 3000
+					});
+				}
+			});
+		}
+		
+		// Fonction simple et directe pour le gâteau 5 avec modal
+		function claimGateau5() {
+			console.log("🎂 Gâteau footer cliqué - ouverture modal");
+			
+			// Ouvrir le modal UIkit si disponible
+			if (typeof UIkit !== 'undefined') {
+				UIkit.modal('#gateau-modal').show();
+			} else {
+				// Fallback si UIkit n'est pas disponible
+				document.getElementById('gateau-modal').style.display = 'block';
+			}
+		}
+		
+		// Fonction pour réclamer le gâteau depuis le modal
+		function doClaimGateau5() {
+			console.log("🎂 Bouton 'Réclamer' cliqué dans le modal");
+			
+			// Fonction de notification uniforme
+			function showNotification(message, type) {
+				// Accessibilite : fait annoncer le message par le lecteur d ecran.
+				// Sans cela, un achat ou un bonus reste totalement silencieux.
+				if (window.tmAnnoncer) window.tmAnnoncer(message, type);
+				var bgColor = type === "success" ? "#4CAF50" : (type === "warning" ? "#FF9800" : "#f44336");
+				var notification = document.createElement("div");
+				notification.style.cssText = "position: fixed; top: 20px; right: 20px; background: " + bgColor + "; color: white; padding: 15px 20px; border-radius: 5px; z-index: 9999; box-shadow: 0 4px 8px rgba(0,0,0,0.3);";
+				notification.innerHTML = message;
+				document.body.appendChild(notification);
+				
+				setTimeout(function() {
+					if (notification.parentNode) {
+						notification.parentNode.removeChild(notification);
+					}
+				}, type === "error" ? 4000 : 3000);
+			}
+
+			// Déterminer le bon chemin selon la page courante
+			var currentPath = window.location.pathname;
+			var gateauPath = "assets/gateau.php";
+			
+			// Si on est dans un sous-dossier, on remonte d'un niveau
+			if (currentPath.includes('/jeu/') || currentPath.includes('/admin5649/') || currentPath.includes('/faq/') || currentPath.includes('/alliance/') || currentPath.includes('/blog/') || currentPath.includes('/cms/')) {
+				gateauPath = "../assets/gateau.php";
+			}
+			
+			console.log("🌐 Chemin gateau.php:", gateauPath);
+
+			fetch(gateauPath, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+				},
+				body: "gateau=5"
+			})
+			.then(response => {
+				console.log("🌐 Status HTTP:", response.status);
+				if (!response.ok) {
+					throw new Error("HTTP " + response.status + ": " + response.statusText);
+				}
+				return response.text();
+			})
+			.then(text => {
+				console.log("📝 Réponse brute gateau.php:", text);
+				try {
+					const data = JSON.parse(text);
+					console.log("📦 Réponse JSON gateau.php:", data);
+					
+					if (data.gain > 0) {
+						showNotification("🎂 Gâteau d'anniversaire découvert ! +" + data.gain + "€", "success");
+						// Fermer le modal après succès
+						if (typeof UIkit !== 'undefined') {
+							UIkit.modal('#gateau-modal').hide();
+						}
+						setTimeout(function() {
+							location.reload();
+						}, 2000);
+					} else if (data.message) {
+						showNotification("⚠️ " + data.message, "warning");
+					} else {
+						showNotification("🚫 Réponse inattendue: " + JSON.stringify(data), "error");
+					}
+				} catch (parseError) {
+					console.error("❌ Erreur parsing JSON:", parseError);
+					console.error("📝 Texte reçu:", text);
+					showNotification("🚫 Réponse invalide du serveur: " + text.substring(0, 100), "error");
+				}
+			})
+			.catch(error => {
+				console.error("💥 Erreur AJAX:", error);
+				showNotification("🚫 Erreur de connexion: " + error.message, "error");
+			});
+		}
+	</script>		</body>
+
+		</html>

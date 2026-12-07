@@ -49,7 +49,7 @@ pub const SECTIONS: &[Section] = &[
         Field { key: "giro_arriere", label: "Arrière : texte", kind: Kind::Text("Pas de girouette") },
     ] },
     Section { title: "Billettiques", fields: &[
-        Field { key: "billettique", label: "Équipements", kind: Kind::Multi(&["Oblitérateur", "Valideur magnétique", "Valideur à puce"]) },
+        Field { key: "billettique", label: "Équipements", kind: Kind::Multi(&["Oblitérateur", "Valideur magnétique", "Valideur à puce", "Valideurs hybride"]) },
     ] },
     Section { title: "Personnalisation", fields: &[
         Field { key: "siege", label: "Siège", kind: Kind::Single(&["Type 1", "Type 2", "Type 3", "Type 4"]) },

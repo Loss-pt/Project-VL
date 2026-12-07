@@ -2,6 +2,10 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.15.0 - 7 décembre 2026
+- Transport Manager : la récupération depuis le site lit maintenant toutes les options de chaque fiche : options d'usine, d'atelier, SAEIV, girouettes (type d'affichage), billettique et personnalisation (siège, revêtement et couleur, sol et couleur, barres de maintien), ainsi que le nombre de places (« Nb places ») et le nombre de portes. Pour un véhicule déjà présent, ses options sont remplacées par celles du site.
+- Ajout de « Valideurs hybride » dans la billettique.
+
 ## 0.14.0 - 7 décembre 2026
 - Transport Manager : nouveau bouton « Récupérer depuis Transport Manager… ». Il ouvre le site dans une fenêtre intégrée : vous vous connectez vous-même (mot de passe, captcha), ouvrez la liste des véhicules et cliquez sur le bouton bleu. Parcora lit alors chaque fiche, puis revient avec les véhicules : n° de parc, marque, modèle, carburant, kilométrage, CT, places, portes et type de portes. Les véhicules déjà présents (même n° de parc) sont mis à jour. Les pages lues sont conservées dans le dossier `tm-import` des données.
 - Nécessite Microsoft Edge WebView2 (présent par défaut sous Windows 10/11).

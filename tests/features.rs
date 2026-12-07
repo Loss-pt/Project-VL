@@ -275,21 +275,42 @@ fn transport_manager_page_import() {
 }
 
 #[test]
+fn transport_manager_fiche_options() {
+    let html = String::from_utf8_lossy(&std::fs::read("tests/data/tm_fiche_051E.htm").unwrap()).to_string();
+    let mut v = Vehicle { fleet_number: Some("051 E".into()), ..Vehicle::default() };
+    assert_eq!(parcora::tm_page::apply_fiche(&mut v, &html), None);
+    let o = |k: &str| v.options.get(k).cloned();
+    assert_eq!(v.seats_sitting, Some(88));
+    assert_eq!(v.doors, Some(2));
+    assert_eq!(o("portes_type").as_deref(), Some("2 portes électriques"));
+    assert_eq!(o("plateforme").as_deref(), Some("Électrique"));
+    assert_eq!(o("clim").as_deref(), Some("Climatisation"));
+    assert_eq!(o("precablage").as_deref(), Some("Oui"));
+    assert_eq!(o("vitre_anti").as_deref(), Some("Non"));
+    assert_eq!(o("agenouillement").as_deref(), Some("Oui"));
+    assert_eq!(parcora::options::multi(&v.options, "atelier"), vec!["Panneau de pub arrière", "Panneau de pub avant", "Panneau de pub latéral", "Radio FM"]);
+    assert!(parcora::options::multi(&v.options, "saeiv").is_empty());
+    assert_eq!(parcora::options::multi(&v.options, "billettique"), vec!["Oblitérateur"]);
+    for f in ["giro_avant_type", "giro_lateral_type", "giro_arriere_type"] { assert_eq!(o(f).as_deref(), Some("Diodes blanches"), "{f}"); }
+    assert_eq!(o("siege").as_deref(), Some("Type 4"));
+    assert_eq!(o("tissu").as_deref(), Some("Tissu 4"));
+    assert_eq!(o("tissu_couleur").as_deref(), Some("Vert"));
+    assert_eq!(o("barres").as_deref(), Some("Blanc"));
+    println!("sol = {:?} / {:?}", o("sol"), o("sol_couleur"));
+    assert!(o("sol").is_some() && o("sol_couleur").is_some());
+}
+
+#[test]
 fn transport_manager_browser_folder_import() {
     let dir = tempfile::tempdir().unwrap();
-    let list = std::fs::read("tests/data/tm_vehicules.htm").unwrap();
-    std::fs::write(dir.path().join("liste.htm"), &list).unwrap();
-    // fiches fictives (la vraie mise en page du site n'est pas connue : lecture « libellé / valeur » générique)
-    std::fs::write(dir.path().join("fiche-1970.htm"), "<html><script>var places = 5;</script><table><tr><th>Places assises</th><td>41</td></tr><tr><th>Portes</th><td>3 portes électriques</td></tr></table></html>").unwrap();
-    std::fs::write(dir.path().join("fiche-101805.htm"), "<div>Nombre de places : 38</div><div>2 portes pneumatiques</div>").unwrap();
+    std::fs::write(dir.path().join("liste.htm"), std::fs::read("tests/data/tm_vehicules.htm").unwrap()).unwrap();
+    std::fs::write(dir.path().join("fiche-57497.htm"), std::fs::read("tests/data/tm_fiche_051E.htm").unwrap()).unwrap();
     let r = parcora::tm_page::import_dir(dir.path(), VehicleCategory::UrbanBus);
     assert_eq!(r.vehicles.len(), 39);
     assert!(r.update);
-    let a = &r.vehicles[0];
-    assert_eq!((a.seats_sitting, a.doors), (Some(41), Some(3)));
-    assert_eq!(a.options.get("portes_type").map(|s| s.as_str()), Some("3 portes électriques"));
-    let b = r.vehicles.iter().find(|v| v.fleet_number.as_deref() == Some("0103 - NUIT")).unwrap();
-    assert_eq!((b.seats_sitting, b.doors), (Some(38), Some(2)));
+    let a = r.vehicles.iter().find(|v| v.fleet_number.as_deref() == Some("051 E")).unwrap();
+    assert_eq!((a.seats_sitting, a.doors), (Some(88), Some(2)));
+    assert!(a.options.get("tissu").is_some());
     assert!(r.errors.iter().any(|e| e.contains("interrompue")), "marqueur de fin absent : {:?}", r.errors);
-    assert!(r.errors.iter().any(|e| e.contains("fiche non récupérée")));
+    assert_eq!(r.errors.iter().filter(|e| e.contains("fiche non récupérée")).count(), 38);
 }

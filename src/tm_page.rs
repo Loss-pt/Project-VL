@@ -2,6 +2,7 @@
 //! Le site ne fournit pas d'API : on lit le tableau HTML (n°, marque, modèle, énergie, km, prochain CT, statut).
 
 use crate::csv_import::{norm, ImportResult};
+use regex::Regex;
 use crate::models::*;
 
 fn strip_tags(s: &str) -> String {
@@ -68,55 +69,110 @@ pub fn parse_list(html: &str, category: VehicleCategory) -> (Vec<(String, Vehicl
 
 // ---------- fiche d'un véhicule (vehicle.php?id=…) ----------
 
-/// Texte brut d'une page : balises retirées, une ligne par bloc.
-fn page_text(html: &str) -> String {
+fn strip_comments(html: &str) -> String {
     let mut h = html.to_string();
-    for tag in ["script", "style"] {
-        while let Some(i) = h.find(&format!("<{tag}")) {
-            match h[i..].find(&format!("</{tag}>")) { Some(j) => h.replace_range(i..i + j + tag.len() + 3, " "), None => { h.truncate(i); break } }
-        }
+    while let Some(i) = h.find("<!--") {
+        match h[i..].find("-->") { Some(j) => h.replace_range(i..i + j + 3, ""), None => { h.truncate(i); break } }
     }
-    let h = h.replace("<br>", "\n").replace("</tr>", "\n").replace("</p>", "\n").replace("</div>", "\n").replace("</li>", "\n").replace("</td>", " | ").replace("</th>", " | ");
-    let mut out = String::new(); let mut in_tag = false;
-    for c in h.chars() { match c { '<' => in_tag = true, '>' => { in_tag = false; out.push(' ') } c if !in_tag => out.push(c), _ => {} } }
-    out.split('\n').map(decode).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n")
+    h
 }
 
-fn digits_after(s: &str) -> Option<i64> {
-    let t: String = s.chars().take(30).skip_while(|c| !c.is_ascii_digit() && matches!(c, ':' | ' ' | '|' | '\t' | '-' | '=')).take_while(|c| c.is_ascii_digit()).collect();
-    t.parse().ok()
-}
-fn digits_before(s: &str) -> Option<i64> {
-    let t: Vec<char> = s.trim_end_matches([' ', ':', '\u{a0}']).chars().rev().take_while(|c| c.is_ascii_digit()).collect();
-    t.into_iter().rev().collect::<String>().parse().ok()
+/// Partie de la page entre deux repères (le début est exclu), vide si le premier est absent.
+fn between<'a>(h: &'a str, from: &str, to: &str) -> &'a str {
+    let Some(i) = h.find(from) else { return "" };
+    let rest = &h[i + from.len()..];
+    &rest[..rest.find(to).unwrap_or(rest.len())]
 }
 
-/// Cherche le nombre associé à un libellé : « Places assises : 41 », « 41 places assises », « Portes | 3 ».
-fn number_for(text: &str, labels: &[&str]) -> Option<i64> {
-    let low = text.to_lowercase();
-    for l in labels {
-        for (i, _) in low.match_indices(l) {
-            let (before, after) = (&low[..i], &low[i + l.len()..]);
-            if let Some(n) = digits_after(after) { return Some(n); }
-            if let Some(n) = digits_before(before) { return Some(n); }
-        }
-    }
-    None
+/// Valeur de la liste dont le libellé correspond (sans accents ni casse ni ponctuation).
+fn pick(vals: &[&'static str], label: &str) -> Option<&'static str> {
+    let n = norm(label);
+    vals.iter().copied().find(|v| norm(v) == n)
 }
 
-/// Complète un véhicule avec ce que la fiche indique (places, portes, type de portes). Renvoie un avertissement si rien n'est reconnu.
+fn single_values(key: &str) -> &'static [&'static str] {
+    match crate::options::field(key).map(|f| &f.kind) { Some(crate::options::Kind::Single(v)) => v, _ => &[] }
+}
+fn multi_values(key: &str) -> &'static [&'static str] {
+    match crate::options::field(key).map(|f| &f.kind) { Some(crate::options::Kind::Multi(v)) => v, _ => &[] }
+}
+
+/// Cases à cocher d'une zone (atelier, SAEIV) : libellés cochés, dans l'ordre de la liste du logiciel.
+fn checked_labels(zone: &str, key: &str) -> Vec<String> {
+    let re = Regex::new(r#"(?s)<label>\s*<input[^>]*type="checkbox"([^>]*)>(.*?)</label>"#).unwrap();
+    let vals = multi_values(key);
+    let found: Vec<&str> = re.captures_iter(zone).filter(|c| c[1].contains("checked")).filter_map(|c| pick(vals, &strip_tags(&c[2]))).collect();
+    vals.iter().filter(|v| found.contains(v)).map(|v| v.to_string()).collect()
+}
+
+/// Complète un véhicule avec sa fiche (vehicle.php?id=…) : places, portes et toutes les options (usine, atelier, SAEIV,
+/// girouettes, billettique, personnalisation). Renvoie un avertissement si la fiche n'a pas pu être lue.
 pub fn apply_fiche(v: &mut Vehicle, html: &str) -> Option<String> {
-    let text = page_text(html);
+    let h = strip_comments(html);
     let mut found = false;
-    if let Some(n) = number_for(&text, &["places assises", "place assise", "sièges", "places"]).filter(|n| (1..=200).contains(n)) { v.seats_sitting = Some(n); found = true; }
-    if let Some(n) = number_for(&text, &["portes", "porte"]).filter(|n| (1..=6).contains(n)) { v.doors = Some(n); found = true; }
-    let low = text.to_lowercase();
-    if let Some(f) = crate::options::field("portes_type") {
-        if let crate::options::Kind::Single(vals) = f.kind {
-            if let Some(val) = vals.iter().find(|x| low.contains(&x.to_lowercase())) { crate::options::set(&mut v.options, "portes_type", Some(val.to_string())); found = true; }
+    use crate::options::set;
+    // places : « Nb places : 88 »
+    if let Some(n) = Regex::new(r"(?is)Nb places\s*:?\s*(?:<[^>]*>\s*)*(\d+)").unwrap().captures(&h).and_then(|c| c[1].parse::<i64>().ok()) { v.seats_sitting = Some(n); found = true; }
+    let mut o = crate::options::Options::default();
+    // options d'usine : une ligne « Libellé : valeur » (ou une icône seule = oui)
+    let usine = between(&h, "Option d'usine</h3>", "Option d'atelier</h3>");
+    let li = Regex::new(r"(?s)<li>(.*?)</li>").unwrap();
+    for c in li.captures_iter(usine) {
+        let Some((label, rest)) = c[1].split_once(':') else { continue };
+        let label = strip_tags(label);
+        let Some(f) = crate::options::SECTIONS[0].fields.iter().find(|f| norm(f.label) == norm(&label)) else { continue };
+        let vals = single_values(f.key);
+        let text = strip_tags(rest);
+        let value = if text.is_empty() { rest.contains("<img").then(|| pick(vals, "Oui")).flatten() } else { pick(vals, &text) };
+        if let Some(val) = value { set(&mut o, f.key, Some(val.to_string())); found = true; }
+    }
+    if let Some(n) = o.get("portes_type").and_then(|t| t.split_whitespace().next()).and_then(|n| n.parse::<i64>().ok()) { v.doors = Some(n); }
+    // atelier et SAEIV
+    let atelier = checked_labels(between(&h, "Option d'atelier</h3>", "Option SAEIV</h3>"), "atelier");
+    let saeiv = checked_labels(between(&h, "Option SAEIV</h3>", "id=\"changer-depot\""), "saeiv");
+    if h.contains("Option d'atelier</h3>") { crate::options::set_multi(&mut o, "atelier", atelier); found = true; }
+    if h.contains("Option SAEIV</h3>") { crate::options::set_multi(&mut o, "saeiv", saeiv); }
+    // billettique : les systèmes installés sont listés dans la carte « Billettiques »
+    let bil = between(&h, "Billettiques</h3>", "Personnalisation</h3>");
+    let vals = multi_values("billettique");
+    let mut bils: Vec<String> = Regex::new(r"(?s)<br>\s*([^<]+?)\s*</p>").unwrap().captures_iter(bil).map(|c| decode(&c[1])).map(|l| pick(vals, &l).map(str::to_string).unwrap_or(l)).collect();
+    bils.dedup();
+    if h.contains("Billettiques</h3>") { crate::options::set_multi(&mut o, "billettique", bils); }
+    // girouettes : liste déroulante de chaque face, l'option sélectionnée est l'actuelle
+    let sel = Regex::new(r#"(?s)<select[^>]*id="(girav|girlat|girar)"[^>]*>(.*?)</select>"#).unwrap();
+    let opt = Regex::new(r#"(?s)<option[^>]*selected[^>]*>(.*?)</option>"#).unwrap();
+    for c in sel.captures_iter(&h) {
+        let (face, key) = match &c[1] { "girav" => ("avant", "giro_avant"), "girlat" => ("lateral", "giro_lateral"), _ => ("arriere", "giro_arriere") };
+        let _ = face;
+        let Some(t) = opt.captures(&c[2]).map(|m| strip_tags(&m[1]).replace("(Actuelle)", "").trim().to_string()) else { continue };
+        if norm(&t).starts_with("pasdegirouette") { set(&mut o, key, Some("Pas de girouette".into())); }
+        else if let Some(val) = pick(single_values(&format!("{key}_type")), &t) { set(&mut o, &format!("{key}_type"), Some(val.to_string())); }
+    }
+    // personnalisation : boutons radio cochés de la fenêtre « Changement des sièges et revêtements »
+    let radio = Regex::new(r#"<input[^>]*name="(radio\d)"[^>]*value="(\d+)"[^>]*checked[^>]*>"#).unwrap();
+    for c in radio.captures_iter(&h) {
+        let end = c.get(0).unwrap().end();
+        let after = &h[end..(end + 700).min(h.len())];
+        let after = &after[..after.find("<input").unwrap_or(after.len())];
+        let n: usize = c[2].parse().unwrap_or(0);
+        match &c[1] {
+            "radio3" => if let Some(x) = pick(single_values("siege"), &format!("Type {n}")) { set(&mut o, "siege", Some(x.to_string())); },
+            "radio4" => if let Some(x) = n.checked_sub(1).and_then(|i| single_values("barres").get(i)) { set(&mut o, "barres", Some(x.to_string())); },
+            _ => {
+                let folder = Regex::new(r"revets(iege|ol)/([a-z0-9]+)/").unwrap().captures(after);
+                let color = after.split("</a>").next().and_then(|t| t.rsplit('>').next()).map(decode).unwrap_or_default();
+                if let Some(f) = folder {
+                    let (kind, key, ckey) = if &f[1] == "iege" { ("tissu", "tissu", "tissu_couleur") } else { ("sol", "sol", "sol_couleur") };
+                    if let Some(x) = pick(single_values(kind), &f[2]) {
+                        set(&mut o, key, Some(x.to_string()));
+                        if let Some(cv) = pick(crate::options::linked_values(key, x), &color) { set(&mut o, ckey, Some(cv.to_string())); }
+                    }
+                }
+            }
         }
     }
-    if found { None } else { Some(format!("{} : places et portes introuvables sur la fiche.", v.fleet_number.clone().unwrap_or_default())) }
+    if !o.is_empty() { v.options = o; found = true; }
+    if found { None } else { Some(format!("{} : la fiche n'a pas pu être lue.", v.fleet_number.clone().unwrap_or_default())) }
 }
 
 /// Lit un dossier enregistré par le navigateur intégré : `liste.htm` + `fiche-<id>.htm`.

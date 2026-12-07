@@ -302,7 +302,8 @@ impl SpaceView {
                             if v.ct_due.is_some() { e.ct_due = v.ct_due; }
                             if v.seats_sitting.is_some() { e.seats_sitting = v.seats_sitting; }
                             if v.doors.is_some() { e.doors = v.doors; }
-                            if let Some(t) = v.options.get("portes_type") { crate::options::set(&mut e.options, "portes_type", Some(t.clone())); }
+                            // la fiche du site fait foi : ses options remplacent celles du logiciel
+                            if !v.options.is_empty() { e.options = v.options.clone(); }
                             if e.brand.is_none() { e.brand = v.brand; }
                             if e.model.is_none() { e.model = v.model; }
                             updated += 1;
