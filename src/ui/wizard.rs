@@ -21,7 +21,7 @@ enum Step { Name, Brand, Model, Info, Options, Notes }
 const KINDS_PERSONAL: [(&str, Option<VehicleCategory>); 4] = [("Toutes", None), ("Voitures", Some(VehicleCategory::Car)), ("Motos", Some(VehicleCategory::Motorcycle)), ("Utilitaires", Some(VehicleCategory::Van))];
 const KINDS_GAME: [(&str, Option<VehicleCategory>); 4] = [("Toutes", None), ("Bus urbains", Some(VehicleCategory::UrbanBus)), ("Autocars", Some(VehicleCategory::Coach)), ("Midibus", Some(VehicleCategory::Midibus))];
 const CATS_PERSONAL: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
-const CATS_GAME: &[VehicleCategory] = &[VehicleCategory::UrbanBus, VehicleCategory::ArticulatedBus, VehicleCategory::Midibus, VehicleCategory::Coach, VehicleCategory::ServiceVehicle, VehicleCategory::Other];
+const CATS_GAME: &[VehicleCategory] = &[VehicleCategory::UrbanBus, VehicleCategory::ArticulatedBus, VehicleCategory::Midibus, VehicleCategory::Coach];
 
 pub struct VehicleWizard {
     mode: Mode,

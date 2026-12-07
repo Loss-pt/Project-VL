@@ -2,6 +2,9 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.12.1 - 7 décembre 2026
+- Transport Manager : dans l'assistant d'ajout, la catégorie ne propose plus que des types de bus (bus urbain, articulé, midibus, autocar) ; plus de véhicule de service ni d'« Autre ».
+
 ## 0.12.0 - 7 décembre 2026
 - Transport Manager : « Ajouter un véhicule » ouvre le même assistant en grande fenêtre : n° de parc, marque (grille à logos, catalogue des constructeurs de bus et autocars), modèle (la catégorie bus urbain / autocar / midibus est déduite du modèle), caractéristiques (places, portes, carburant, date limite du contrôle technique), options (même formulaire que la fenêtre « Options »), observation. Le n° de parc déjà utilisé est signalé.
 - Les logos de marques s'affichent dans des tuiles carrées arrondies (le logo garde sa forme) dans les deux assistants ; 97 marques ont leur logo, les autres une tuile aux initiales.
