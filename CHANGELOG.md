@@ -2,6 +2,9 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.13.0 - 7 décembre 2026
+- Transport Manager : « Importer » accepte maintenant la page « Liste des véhicules » du site Transport Manager enregistrée depuis le navigateur (fichier .htm). Le logiciel lit le tableau (n° de parc, marque, modèle, énergie, kilométrage, prochain CT, statut) et déduit la catégorie du catalogue ; les n° de parc déjà présents sont ignorés.
+
 ## 0.12.2 - 7 décembre 2026
 - Options d'usine : le champ « Portes » propose maintenant 2, 3 ou 4 portes, électriques ou pneumatiques.
 

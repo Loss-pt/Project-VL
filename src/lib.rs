@@ -11,6 +11,7 @@ pub mod excel;
 pub mod models;
 pub mod options;
 pub mod logos_data;
+pub mod tm_page;
 pub mod personal_catalog;
 pub mod pdf;
 pub mod preview;

@@ -108,7 +108,7 @@ impl SpaceView {
             if ui.button("« Accueil").clicked() && self.save() { event = SpaceEvent::Back; }
             ui.label(RichText::new(self.space.label()).size(22.0).strong());
             if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).on_hover_text("Ctrl+S").clicked() { self.save(); }
-            if ui.button("Importer (CSV / Excel)…").clicked() { self.pick_import(); }
+            if ui.button("Importer (CSV / Excel / page Transport Manager)…").clicked() { self.pick_import(); }
             ui.menu_button("Exporter", |ui| {
                 if ui.button("Excel : tout l'espace").clicked() { export = Some(Export::Excel); ui.close_menu(); }
                 if ui.button("PDF : rapport de l'espace").clicked() { export = Some(Export::Report); ui.close_menu(); }
@@ -176,11 +176,16 @@ impl SpaceView {
 
     // ---------- import CSV / Excel ----------
     fn pick_import(&mut self) {
-        let Some(path) = system::pick_file("Fichiers CSV ou Excel", &["csv", "txt", "xlsx", "xls", "ods"], None) else {
+        let Some(path) = system::pick_file("CSV, Excel ou page Transport Manager (.htm)", &["csv", "txt", "xlsx", "xls", "ods", "htm", "html"], None) else {
             self.status = "Aucun fichier choisi (le sélecteur de fichiers n'est disponible que sous Windows).".into(); self.status_is_error = false; return;
         };
         let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-        let result = if matches!(ext.as_str(), "xlsx" | "xls" | "ods") {
+        let result = if matches!(ext.as_str(), "htm" | "html") {
+            std::fs::read(&path).map_err(|e| format!("Lecture impossible : {e}")).map(|bytes| {
+                let text = String::from_utf8(bytes).unwrap_or_else(|e| e.into_bytes().iter().map(|&b| b as char).collect());
+                crate::tm_page::import_html(&text, default_category(self.space))
+            })
+        } else if matches!(ext.as_str(), "xlsx" | "xls" | "ods") {
             excel::read_rows(&path).map(|rows| csv_import::import_rows(rows, default_category(self.space)))
         } else {
             std::fs::read(&path).map_err(|e| format!("Lecture impossible : {e}")).map(|bytes| {

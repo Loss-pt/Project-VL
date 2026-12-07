@@ -255,3 +255,21 @@ fn bus_catalog_for_transport_manager_wizard() {
     assert!(m.iter().any(|(n, c)| *n == "S 415 GT" && *c == C::Coach));
     assert!(parcora::catalog::bus_models("Inconnue").is_empty());
 }
+
+#[test]
+fn transport_manager_page_import() {
+    let html = String::from_utf8_lossy(&std::fs::read("tests/data/tm_vehicules.htm").unwrap()).to_string();
+    let r = parcora::tm_page::import_html(&html, parcora::models::VehicleCategory::UrbanBus);
+    assert_eq!(r.vehicles.len(), 39, "erreurs : {:?}", r.errors);
+    assert!(r.errors.is_empty(), "avertissements : {:?}", r.errors);
+    let v = &r.vehicles[0];
+    assert_eq!(v.fleet_number.as_deref(), Some("397"));
+    assert_eq!(v.brand.as_deref(), Some("Van Hool"));
+    assert_eq!(v.model.as_deref(), Some("New AG300"));
+    assert_eq!(v.mileage, 242037);
+    assert_eq!(v.energy, parcora::models::EnergyType::Hybrid);
+    assert_eq!(v.ct_due, chrono::NaiveDate::from_ymd_opt(2027, 3, 15));
+    let n = r.vehicles.iter().find(|v| v.fleet_number.as_deref() == Some("0103 - NUIT")).unwrap();
+    assert_eq!(n.energy, parcora::models::EnergyType::Cng);
+    assert!(parcora::tm_page::import_html("<html></html>", parcora::models::VehicleCategory::UrbanBus).vehicles.is_empty());
+}
