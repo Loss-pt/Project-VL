@@ -27,9 +27,11 @@ pub fn for_vehicle(data: &SpaceData, vehicle_id: i64, from: Option<NaiveDate>, t
     let inr = |d: NaiveDate| from.map_or(true, |f| d >= f) && to.map_or(true, |t| d <= t);
     let fuel: Vec<&FuelEntry> = data.fuel.iter().filter(|f| f.vehicle_id == vehicle_id && inr(f.date)).collect();
     let inter: Vec<&Intervention> = data.interventions.iter().filter(|i| i.vehicle_id == vehicle_id && inr(i.date)).collect();
+    // plans d'entretien réalisés (espace Véhicules personnels) : leur coût compte comme de l'entretien
+    let done: Vec<&MaintenancePlan> = data.plans.iter().filter(|p| p.vehicle_id == vehicle_id && p.cost.is_some() && match p.last_done_date { Some(d) => inr(d), None => from.is_none() && to.is_none() }).collect();
     let fuel_cost: f64 = fuel.iter().map(|f| f.amount).sum::<f64>() + 0.0;
-    let maint: f64 = inter.iter().map(|i| i.cost).sum::<f64>() + 0.0;
-    let kms: Vec<i64> = fuel.iter().map(|f| f.mileage).chain(inter.iter().filter_map(|i| i.mileage)).collect();
+    let maint: f64 = inter.iter().map(|i| i.cost).sum::<f64>() + done.iter().map(|p| p.cost.unwrap_or(0.0)).sum::<f64>() + 0.0;
+    let kms: Vec<i64> = fuel.iter().map(|f| f.mileage).chain(inter.iter().filter_map(|i| i.mileage)).chain(done.iter().filter_map(|p| p.last_done_km)).collect();
     let dist = if kms.len() >= 2 { kms.iter().max().unwrap() - kms.iter().min().unwrap() } else { 0 };
     VehicleCosts {
         fuel: fuel_cost, maintenance: maint, distance_km: dist,

@@ -3,7 +3,7 @@
 use super::theme::{self, Palette};
 use super::{system, widgets::*};
 use crate::alerts::{self, Alert, AlertLevel};
-use crate::{attachments, catalog, excel, pdf};
+use crate::{attachments, catalog, excel, pdf, preview};
 use crate::costs;
 use crate::csv_import::{self, ImportResult};
 use crate::db::{self, SpaceStore};
@@ -15,19 +15,20 @@ use rusqlite::Connection;
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Tab { Owners, Vehicles, Documents, Plans, Interventions, Fuel, Breakdowns, Alerts, Dashboard }
+enum Tab { Vehicles, Documents, Plans, Interventions, Fuel, Breakdowns, Alerts, Dashboard }
 
 impl Tab {
     fn label(self) -> &'static str {
         match self {
-            Tab::Owners => "Propriétaires", Tab::Vehicles => "Véhicules", Tab::Documents => "Documents", Tab::Plans => "Plan d'entretien",
+            Tab::Vehicles => "Véhicules", Tab::Documents => "Documents", Tab::Plans => "Plan d'entretien",
             Tab::Interventions => "Interventions", Tab::Fuel => "Carburant", Tab::Breakdowns => "Pannes", Tab::Alerts => "Échéances", Tab::Dashboard => "Tableau de bord",
         }
     }
     fn for_space(s: Space) -> Vec<Tab> {
         match s {
             Space::Game => vec![Tab::Vehicles, Tab::Dashboard],
-            Space::Personal => vec![Tab::Owners, Tab::Vehicles, Tab::Documents, Tab::Plans, Tab::Interventions, Tab::Alerts, Tab::Dashboard],
+            // Véhicules personnels : pas d'onglet Échéances (notifications uniquement) ni Interventions (regroupées dans le plan d'entretien)
+            Space::Personal => vec![Tab::Vehicles, Tab::Documents, Tab::Plans, Tab::Dashboard],
             Space::Fleet => vec![Tab::Vehicles, Tab::Documents, Tab::Plans, Tab::Interventions, Tab::Fuel, Tab::Breakdowns, Tab::Alerts, Tab::Dashboard],
         }
     }
@@ -50,6 +51,21 @@ pub struct SpaceView {
     search: String,
     tab_at: Instant,
     options_for: Option<(usize, usize)>,
+    preview: Option<DocPreview>,
+}
+
+/// Aperçu d'une pièce jointe (PDF ou image) affiché sous le tableau des documents.
+struct DocPreview {
+    rel: String,
+    path: std::path::PathBuf,
+    name: String,
+    kind: preview::Kind,
+    data: std::sync::Arc<Vec<u8>>,
+    pages: usize,
+    page: usize,
+    zoom: f32,
+    cache: std::collections::HashMap<usize, std::sync::Arc<[u8]>>,
+    error: Option<String>,
 }
 
 const PERSONAL_CATS: &[VehicleCategory] = &[VehicleCategory::Car, VehicleCategory::Motorcycle, VehicleCategory::Van, VehicleCategory::Other];
@@ -60,8 +76,12 @@ fn default_category(s: Space) -> VehicleCategory { if s == Space::Personal { Veh
 impl SpaceView {
     pub fn open(store: &SpaceStore, space: Space) -> Result<Self, String> {
         let conn = store.open(space)?;
-        let data = db::load_all(&conn)?;
-        Ok(Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new(), tab_at: Instant::now(), options_for: None })
+        let mut data = db::load_all(&conn)?;
+        // Véhicules personnels : les interventions existantes sont regroupées dans le plan d'entretien
+        let migrated = if space == Space::Personal { data.merge_interventions_into_plans() } else { 0 };
+        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, search: String::new(), tab_at: Instant::now(), options_for: None, preview: None };
+        if migrated > 0 { if view.save() { view.status = format!("{migrated} intervention(s) regroupée(s) dans le plan d'entretien."); } }
+        Ok(view)
     }
 
     pub fn data(&self) -> &SpaceData { &self.data }
@@ -114,7 +134,7 @@ impl SpaceView {
                 if ui.add(egui::Button::new(text).fill(if selected { theme::PRIMARY } else { pal.surface_alt })).clicked() { self.tab = *t; }
             }
         });
-        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); }
+        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); self.preview = None; }
         ui.separator();
 
         let k = super::ease(self.tab_at.elapsed().as_secs_f32() / 0.4);
@@ -123,8 +143,7 @@ impl SpaceView {
         ui.scope(|ui| {
             ui.set_opacity(0.25 + 0.75 * k);
             match self.tab {
-                Tab::Owners => self.owners_tab(ui),
-                Tab::Vehicles => self.vehicles_tab(ui),
+                    Tab::Vehicles => self.vehicles_tab(ui),
                 Tab::Documents => self.documents_tab(ui),
                 Tab::Plans => self.plans_tab(ui),
                 Tab::Interventions => self.interventions_tab(ui),
@@ -294,17 +313,8 @@ impl SpaceView {
 
     // ---------- onglets éditables ----------
     fn vehicle_choices(&self) -> Vec<(i64, String)> { self.data.vehicles.iter().map(|v| (v.id, v.display())).collect() }
-    fn owner_choices(&self) -> Vec<(i64, String)> { self.data.owners.iter().map(|o| (o.id, if o.name.trim().is_empty() { format!("Propriétaire {}", o.id) } else { o.name.clone() })).collect() }
-
-    fn owners_tab(&mut self, ui: &mut Ui) {
-        editable_table(ui, "owners", &[("Nom", 240.0), ("Contact", 300.0)], &mut self.data.owners, "Ajouter un propriétaire", Owner::default,
-            &mut self.search, |o, q| contains(&o.name, q) || contains_opt(&o.contact, q),
-            |ui, _id, c, o| match c { 0 => text_cell(ui, &mut o.name), _ => opt_text_cell(ui, &mut o.contact) });
-    }
-
     fn vehicles_tab(&mut self, ui: &mut Ui) {
         let space = self.space;
-        let owners = self.owner_choices();
         let veh_filter = |v: &Vehicle, q: &str| contains(&v.display(), q) || contains_opt(&v.fleet_number, q) || contains_opt(&v.plate, q) || contains_opt(&v.notes, q) || contains_opt(&v.brand, q) || contains_opt(&v.model, q);
         let new_vehicle = move || Vehicle { category: default_category(space), ..Vehicle::default() };
         let mut open_options: Option<Id> = None;
@@ -327,20 +337,19 @@ impl SpaceView {
                     _ => opt_text_cell(ui, &mut v.notes),
                 }),
             Space::Personal => editable_table(ui, "veh-perso",
-                &[("Propriétaire", 150.0), ("Nom", 140.0), ("Marque", 110.0), ("Modèle", 120.0), ("Catégorie", 110.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Statut", 120.0), ("Notes", 220.0)],
+                &[("Nom", 140.0), ("Marque", 110.0), ("Modèle", 120.0), ("Catégorie", 110.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Statut", 120.0), ("Notes", 220.0)],
                 &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
                 |ui, id, c, v| match c {
-                    0 => owner_combo(ui, id, &mut v.owner_id, &owners),
-                    1 => text_cell(ui, &mut v.name),
-                    2 => opt_text_cell(ui, &mut v.brand),
-                    3 => opt_text_cell(ui, &mut v.model),
-                    4 => enum_combo(ui, id, &mut v.category, PERSONAL_CATS, |x| x.label()),
-                    5 => opt_text_cell(ui, &mut v.plate),
-                    6 => opt_text_cell(ui, &mut v.vin),
-                    7 => opt_int_cell(ui, id, &mut v.year),
-                    8 => int_cell(ui, id, &mut v.mileage),
-                    9 => enum_combo(ui, id, &mut v.energy, EnergyType::ALL, |x| x.label()),
-                    10 => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
+                    0 => text_cell(ui, &mut v.name),
+                    1 => opt_text_cell(ui, &mut v.brand),
+                    2 => opt_text_cell(ui, &mut v.model),
+                    3 => enum_combo(ui, id, &mut v.category, PERSONAL_CATS, |x| x.label()),
+                    4 => opt_text_cell(ui, &mut v.plate),
+                    5 => opt_text_cell(ui, &mut v.vin),
+                    6 => opt_int_cell(ui, id, &mut v.year),
+                    7 => int_cell(ui, id, &mut v.mileage),
+                    8 => enum_combo(ui, id, &mut v.energy, EnergyType::ALL, |x| x.label()),
+                    9 => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
                     _ => opt_text_cell(ui, &mut v.notes),
                 }),
             Space::Fleet => editable_table(ui, "veh-fleet",
@@ -374,19 +383,22 @@ impl SpaceView {
         let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
         let (folder, space) = (self.data_folder.clone(), self.space);
         let mut msg: Option<(String, bool)> = None;
-        editable_table(ui, "docs", &[("Véhicule", 230.0), ("Type", 170.0), ("Libellé", 180.0), ("Échéance", 110.0), ("Pièce jointe", 330.0)],
+        let mut view: Option<String> = None;
+        let mut download: Option<String> = None;
+        self.preview_panel(ui);
+        editable_table(ui, "docs", &[("Véhicule", 230.0), ("Type", 170.0), ("Libellé", 180.0), ("Échéance", 110.0), ("Pièce jointe (PDF, image…)", 520.0)],
             &mut self.data.documents, "Ajouter un document", { let first = first_vehicle; move || VehicleDocument { vehicle_id: first, ..VehicleDocument::default() } },
-            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
+            &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q) || contains_opt(&x.label, q) || contains(x.doc_type.label(), q),
             |ui, id, c, d| match c {
                 0 => vehicle_combo(ui, id, &mut d.vehicle_id, &vs),
                 1 => enum_combo(ui, id, &mut d.doc_type, DocumentType::ALL, |x| x.label()),
                 2 => opt_text_cell(ui, &mut d.label),
                 3 => opt_date_cell(ui, id, &mut d.due_date),
                 _ => {
-                    if ui.small_button("Joindre…").on_hover_text("Copie le fichier dans le dossier de données de Parcora").clicked() {
+                    if ui.small_button("Joindre…").on_hover_text("Copie le fichier (PDF, image…) dans le dossier de données de Parcora").clicked() {
                         if let Some(src) = system::pick_file("", &[], None) {
                             match attachments::attach(&folder, space, &src, chrono::Local::now().naive_local()) {
-                                Ok(rel) => { d.file_path = Some(rel); msg = Some(("Pièce jointe copiée dans le dossier de données.".into(), false)); }
+                                Ok(rel) => { d.file_path = Some(rel.clone()); msg = Some(("Pièce jointe copiée dans le dossier de données.".into(), false)); view = Some(rel); }
                                 Err(e) => msg = Some((format!("Pièce jointe impossible : {e}"), true)),
                             }
                         }
@@ -394,21 +406,114 @@ impl SpaceView {
                     if let Some(p) = d.file_path.clone() {
                         let missing = !attachments::resolve(&folder, &p).exists();
                         let name = attachments::display_name(&p);
-                        let r = ui.link(if missing { format!("{name} (introuvable)") } else { name }).on_hover_text(p.as_str());
-                        if r.clicked() && !missing { system::open_path(&attachments::resolve(&folder, &p)); }
+                        ui.label(if missing { format!("{name} (introuvable)") } else { name }).on_hover_text(p.as_str());
+                        if !missing {
+                            if ui.small_button("Consulter").on_hover_text("Affiche le document sous le tableau").clicked() { view = Some(p.clone()); }
+                            if ui.small_button("Télécharger").on_hover_text("Enregistre une copie à l'endroit de votre choix").clicked() { download = Some(p.clone()); }
+                        }
                         if ui.small_button("×").on_hover_text("Retirer la pièce jointe (le fichier copié est conservé)").clicked() { d.file_path = None; }
                     }
                 }
             });
         if let Some((m, e)) = msg { self.status = m; self.status_is_error = e; }
+        if let Some(rel) = view { self.open_preview(&rel); }
+        if let Some(rel) = download { self.download_attachment(&rel); }
+    }
+
+    fn open_preview(&mut self, rel: &str) {
+        let path = attachments::resolve(&self.data_folder, rel);
+        let kind = preview::kind_of(rel);
+        let name = attachments::display_name(rel);
+        let mut p = DocPreview { rel: rel.to_string(), path: path.clone(), name, kind, data: Default::default(), pages: 1, page: 0, zoom: 0.75, cache: Default::default(), error: None };
+        match std::fs::read(&path) {
+            Ok(bytes) => {
+                p.data = std::sync::Arc::new(bytes);
+                if kind == preview::Kind::Pdf { match preview::page_count(&p.data) { Ok(n) => p.pages = n.max(1), Err(e) => p.error = Some(e) } }
+            }
+            Err(e) => p.error = Some(format!("Lecture impossible : {e}")),
+        }
+        self.preview = Some(p);
+    }
+
+    fn download_attachment(&mut self, rel: &str) {
+        let src = attachments::resolve(&self.data_folder, rel);
+        let name = attachments::display_name(rel);
+        let ext = std::path::Path::new(&name).extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "*".into());
+        let Some(dest) = system::save_file(&name, "Document", &ext) else { return };
+        match std::fs::copy(&src, &dest) {
+            Ok(_) => { self.status_is_error = false; self.status = format!("Document enregistré : {}", dest.display()); }
+            Err(e) => { self.status_is_error = true; self.status = format!("Téléchargement impossible : {e}"); }
+        }
+    }
+
+    /// Panneau d'aperçu sous le tableau : pages du PDF, zoom, téléchargement.
+    fn preview_panel(&mut self, ui: &mut Ui) {
+        let Some(p) = self.preview.as_mut() else { return };
+        let mut close = false; let mut download = false; let mut open_ext = false;
+        egui::TopBottomPanel::bottom("doc-preview").resizable(true).default_height(430.0).height_range(160.0..=900.0).show_inside(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(&p.name).strong());
+                if p.kind == preview::Kind::Pdf && p.pages > 1 {
+                    if ui.add_enabled(p.page > 0, egui::Button::new("◀")).clicked() { p.page -= 1; }
+                    ui.label(format!("Page {} / {}", p.page + 1, p.pages));
+                    if ui.add_enabled(p.page + 1 < p.pages, egui::Button::new("▶")).clicked() { p.page += 1; }
+                }
+                if p.kind != preview::Kind::Other {
+                    if ui.small_button("−").on_hover_text("Réduire").clicked() { p.zoom = (p.zoom - 0.25).max(0.5); }
+                    ui.label(format!("{:.0} %", p.zoom * 100.0));
+                    if ui.small_button("+").on_hover_text("Agrandir").clicked() { p.zoom = (p.zoom + 0.25).min(3.0); }
+                }
+                if ui.button("Télécharger").clicked() { download = true; }
+                if ui.button("Ouvrir avec Windows").clicked() { open_ext = true; }
+                if ui.button("Fermer l'aperçu").clicked() { close = true; }
+            });
+            ui.separator();
+            if let Some(e) = &p.error { ui.colored_label(Color32::from_rgb(0xC0, 0x39, 0x2B), e); return; }
+            let width = ui.available_width();
+            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+                let key = format!("bytes://doc-{:x}-{}", { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); p.rel.hash(&mut h); h.finish() }, p.page);
+                match p.kind {
+                    preview::Kind::Pdf => {
+                        if !p.cache.contains_key(&p.page) {
+                            match preview::render_page(&p.data, p.page, 2.0) { Ok(png) => { p.cache.insert(p.page, png.into()); } Err(e) => { p.error = Some(e); return; } }
+                        }
+                        let bytes = p.cache[&p.page].clone();
+                        show_scaled(ui, key, bytes, (width - 24.0) * p.zoom);
+                    }
+                    preview::Kind::Image => { show_scaled(ui, key, p.data.as_slice().into(), (width - 24.0) * p.zoom); }
+                    preview::Kind::Other => { ui.label("Aperçu indisponible pour ce type de fichier : utilisez « Ouvrir avec Windows » ou « Télécharger »."); }
+                }
+            });
+        });
+        if open_ext { system::open_path(&p.path); }
+        let rel = p.rel.clone();
+        if close { self.preview = None; }
+        if download { self.download_attachment(&rel); }
     }
 
     fn plans_tab(&mut self, ui: &mut Ui) {
         let vs = self.vehicle_choices();
         let vs2 = vs.clone();
         let first_vehicle = vs.iter().find(|(i, _)| *i != 0).map(|(i, _)| *i).unwrap_or(0);
+        let new_plan = move || MaintenancePlan { vehicle_id: first_vehicle, ..MaintenancePlan::default() };
+        if self.space == Space::Personal {
+            // un seul tableau : entretien à prévoir et entretiens réalisés (date, km, coût, atelier)
+            editable_table(ui, "plans-perso", &[("Véhicule", 230.0), ("Entretien", 220.0), ("Tous les (km)", 110.0), ("Tous les (jours)", 120.0), ("Dernière fois (date)", 140.0), ("Dernière fois (km)", 130.0), ("Coût (€)", 90.0), ("Atelier", 160.0)],
+                &mut self.data.plans, "Ajouter un entretien", new_plan, &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q) || contains(&x.task, q) || contains_opt(&x.workshop, q),
+                |ui, id, c, p| match c {
+                    0 => vehicle_combo(ui, id, &mut p.vehicle_id, &vs),
+                    1 => text_cell(ui, &mut p.task),
+                    2 => opt_int_cell(ui, id, &mut p.every_km),
+                    3 => opt_int_cell(ui, id, &mut p.every_days),
+                    4 => opt_date_cell(ui, id, &mut p.last_done_date),
+                    5 => opt_int_cell(ui, id, &mut p.last_done_km),
+                    6 => opt_f64_cell(ui, id, &mut p.cost),
+                    _ => opt_text_cell(ui, &mut p.workshop),
+                });
+            return;
+        }
         editable_table(ui, "plans", &[("Véhicule", 230.0), ("Tâche", 200.0), ("Tous les (km)", 110.0), ("Tous les (jours)", 120.0), ("Dernière fois (date)", 140.0), ("Dernière fois (km)", 130.0)],
-            &mut self.data.plans, "Ajouter une tâche d'entretien", { let first = first_vehicle; move || MaintenancePlan { vehicle_id: first, ..MaintenancePlan::default() } },
+            &mut self.data.plans, "Ajouter une tâche d'entretien", new_plan,
             &mut self.search, |x, q| veh_match(&vs2, x.vehicle_id, q),
             |ui, id, c, p| match c {
                 0 => vehicle_combo(ui, id, &mut p.vehicle_id, &vs),
@@ -526,7 +631,8 @@ impl SpaceView {
             let data: Vec<(String, f64)> = months.iter().map(|m| {
                 use chrono::Datelike;
                 let same = |d: chrono::NaiveDate| d.year() == m.year() && d.month() == m.month();
-                let sum = self.data.fuel.iter().filter(|f| same(f.date)).map(|f| f.amount).sum::<f64>() + self.data.interventions.iter().filter(|i| same(i.date)).map(|i| i.cost).sum::<f64>();
+                let sum = self.data.fuel.iter().filter(|f| same(f.date)).map(|f| f.amount).sum::<f64>() + self.data.interventions.iter().filter(|i| same(i.date)).map(|i| i.cost).sum::<f64>()
+                    + self.data.plans.iter().filter(|p| p.last_done_date.map_or(false, same)).map(|p| p.cost.unwrap_or(0.0)).sum::<f64>();
                 (m.format("%m/%Y").to_string(), sum)
             }).collect();
             bars(ui, data, |x| format!("{x:.0} €"));
@@ -582,6 +688,13 @@ fn bars(ui: &mut Ui, data: Vec<(String, f64)>, fmt: impl Fn(f64) -> String) {
             ui.add(egui::ProgressBar::new((v / max) as f32 * k).desired_width(420.0).fill(theme::SECONDARY).text(fmt(v)));
         });
     }
+}
+
+/// Affiche une image à la largeur voulue en gardant ses proportions (sans la réduire pour tenir dans la zone visible : on fait défiler).
+fn show_scaled(ui: &mut Ui, key: String, bytes: std::sync::Arc<[u8]>, width: f32) {
+    let dims = image::ImageReader::new(std::io::Cursor::new(&bytes[..])).with_guessed_format().ok().and_then(|r| r.into_dimensions().ok());
+    let size = match dims { Some((w, h)) if w > 0 => egui::vec2(width, width * h as f32 / w as f32), _ => egui::vec2(width, width) };
+    ui.add(egui::Image::from_bytes(key, egui::load::Bytes::Shared(bytes)).fit_to_exact_size(size));
 }
 
 fn contains(hay: &str, q: &str) -> bool { hay.to_lowercase().contains(q) }

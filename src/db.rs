@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS Interventions (
 CREATE TABLE IF NOT EXISTS Plans (
     Id INTEGER NOT NULL CONSTRAINT PK_Plans PRIMARY KEY AUTOINCREMENT,
     VehicleId INTEGER NOT NULL, Task TEXT NOT NULL, EveryKm INTEGER NULL, EveryDays INTEGER NULL,
-    LastDoneDate TEXT NULL, LastDoneKm INTEGER NULL,
+    LastDoneDate TEXT NULL, LastDoneKm INTEGER NULL, Cost REAL NULL, Workshop TEXT NULL,
     CONSTRAINT FK_Plans_Vehicles_VehicleId FOREIGN KEY (VehicleId) REFERENCES Vehicles (Id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS FuelEntries (
@@ -103,6 +103,12 @@ pub fn open_db(path: &Path) -> DbResult<Connection> {
     let has_ct = conn.prepare("PRAGMA table_info(Vehicles)").map_err(err)?
         .query_map([], |r| r.get::<_, String>(1)).map_err(err)?.filter_map(|x| x.ok()).any(|n| n == "CtDue");
     if !has_ct { conn.execute_batch("ALTER TABLE Vehicles ADD COLUMN CtDue TEXT NULL;").map_err(err)?; }
+    // migration : coût et atelier des plans d'entretien (0.10.0)
+    for (col, ddl) in [("Cost", "REAL"), ("Workshop", "TEXT")] {
+        let has = conn.prepare("PRAGMA table_info(Plans)").map_err(err)?
+            .query_map([], |r| r.get::<_, String>(1)).map_err(err)?.filter_map(|x| x.ok()).any(|n| n == col);
+        if !has { conn.execute_batch(&format!("ALTER TABLE Plans ADD COLUMN {col} {ddl} NULL;")).map_err(err)?; }
+    }
     // migration : options du véhicule (JSON)
     let has_opt = conn.prepare("PRAGMA table_info(Vehicles)").map_err(err)?
         .query_map([], |r| r.get::<_, String>(1)).map_err(err)?.filter_map(|x| x.ok()).any(|n| n == "Options");
@@ -138,8 +144,8 @@ pub fn load_all(c: &Connection) -> DbResult<SpaceData> {
     d.interventions = query(c, "SELECT Id, VehicleId, Date, Type, Description, Workshop, Cost, Mileage, DowntimeDays FROM Interventions ORDER BY Id", |r| Ok(Intervention {
         id: r.get(0)?, vehicle_id: r.get(1)?, date: g_date_req(r, 2)?, kind: InterventionType::from_i64(r.get(3)?).unwrap_or(InterventionType::Preventive),
         description: r.get(4)?, workshop: r.get(5)?, cost: r.get(6)?, mileage: r.get(7)?, downtime_days: r.get(8)? }))?;
-    d.plans = query(c, "SELECT Id, VehicleId, Task, EveryKm, EveryDays, LastDoneDate, LastDoneKm FROM Plans ORDER BY Id", |r| Ok(MaintenancePlan {
-        id: r.get(0)?, vehicle_id: r.get(1)?, task: r.get(2)?, every_km: r.get(3)?, every_days: r.get(4)?, last_done_date: g_date(r, 5)?, last_done_km: r.get(6)? }))?;
+    d.plans = query(c, "SELECT Id, VehicleId, Task, EveryKm, EveryDays, LastDoneDate, LastDoneKm, Cost, Workshop FROM Plans ORDER BY Id", |r| Ok(MaintenancePlan {
+        id: r.get(0)?, vehicle_id: r.get(1)?, task: r.get(2)?, every_km: r.get(3)?, every_days: r.get(4)?, last_done_date: g_date(r, 5)?, last_done_km: r.get(6)?, cost: r.get(7)?, workshop: r.get(8)? }))?;
     d.fuel = query(c, "SELECT Id, VehicleId, Date, Quantity, Amount, Mileage, FullTank FROM FuelEntries ORDER BY Id", |r| Ok(FuelEntry {
         id: r.get(0)?, vehicle_id: r.get(1)?, date: g_date_req(r, 2)?, quantity: r.get(3)?, amount: r.get(4)?, mileage: r.get(5)?, full_tank: r.get::<_, i64>(6)? != 0 }))?;
     d.breakdowns = query(c, "SELECT Id, VehicleId, Date, Description, Status, ResolvedDate FROM Breakdowns ORDER BY Id", |r| Ok(Breakdown {
@@ -236,10 +242,10 @@ pub fn save_all(conn: &mut Connection, d: &mut SpaceData) -> DbResult<()> {
         "INSERT INTO Documents (VehicleId, Type, Label, DueDate, FilePath) VALUES (?1,?2,?3,?4,?5)",
         "INSERT INTO Documents (Id, VehicleId, Type, Label, DueDate, FilePath) VALUES (?1,?2,?3,?4,?5,?6)",
         |x: &VehicleDocument| vec![V::Integer(x.vehicle_id), V::Integer(x.doc_type.as_i64()), s(&x.label), od(x.due_date), s(&x.file_path)]);
-    sync!("Plans", d.plans, "UPDATE Plans SET VehicleId=?2, Task=?3, EveryKm=?4, EveryDays=?5, LastDoneDate=?6, LastDoneKm=?7 WHERE Id=?1",
-        "INSERT INTO Plans (VehicleId, Task, EveryKm, EveryDays, LastDoneDate, LastDoneKm) VALUES (?1,?2,?3,?4,?5,?6)",
-        "INSERT INTO Plans (Id, VehicleId, Task, EveryKm, EveryDays, LastDoneDate, LastDoneKm) VALUES (?1,?2,?3,?4,?5,?6,?7)",
-        |x: &MaintenancePlan| vec![V::Integer(x.vehicle_id), V::Text(x.task.clone()), oi(x.every_km), oi(x.every_days), od(x.last_done_date), oi(x.last_done_km)]);
+    sync!("Plans", d.plans, "UPDATE Plans SET VehicleId=?2, Task=?3, EveryKm=?4, EveryDays=?5, LastDoneDate=?6, LastDoneKm=?7, Cost=?8, Workshop=?9 WHERE Id=?1",
+        "INSERT INTO Plans (VehicleId, Task, EveryKm, EveryDays, LastDoneDate, LastDoneKm, Cost, Workshop) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+        "INSERT INTO Plans (Id, VehicleId, Task, EveryKm, EveryDays, LastDoneDate, LastDoneKm, Cost, Workshop) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+        |x: &MaintenancePlan| vec![V::Integer(x.vehicle_id), V::Text(x.task.clone()), oi(x.every_km), oi(x.every_days), od(x.last_done_date), oi(x.last_done_km), match x.cost { Some(c) => V::Real(c), None => V::Null }, match norm(&x.workshop) { Some(w) => V::Text(w), None => V::Null }]);
     sync!("Interventions", d.interventions, "UPDATE Interventions SET VehicleId=?2, Date=?3, Type=?4, Description=?5, Workshop=?6, Cost=?7, Mileage=?8, DowntimeDays=?9 WHERE Id=?1",
         "INSERT INTO Interventions (VehicleId, Date, Type, Description, Workshop, Cost, Mileage, DowntimeDays) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
         "INSERT INTO Interventions (Id, VehicleId, Date, Type, Description, Workshop, Cost, Mileage, DowntimeDays) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",

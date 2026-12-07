@@ -11,6 +11,7 @@ pub mod excel;
 pub mod models;
 pub mod options;
 pub mod pdf;
+pub mod preview;
 pub mod reminders;
 pub mod settings;
 pub mod ui;

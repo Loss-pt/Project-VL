@@ -187,3 +187,41 @@ fn vehicle_options_roundtrip_and_summary() {
     assert!(options::summary(o).contains("Personnalisation - Couleur du tissu : Gris"));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn pdf_pages_are_rendered_for_preview() {
+    use parcora::models::*;
+    let dir = std::env::temp_dir().join(format!("parcora-prev-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("rapport.pdf");
+    let mut d = SpaceData::default();
+    d.vehicles.push(Vehicle { id: 1, brand: Some("Renault".into()), model: Some("Clio".into()), ..Vehicle::default() });
+    parcora::pdf::space_report(&path, Space::Personal, &d, chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(), 30, 1000, "test").unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    assert!(parcora::preview::page_count(&bytes).unwrap() >= 1);
+    let png = parcora::preview::render_page(&bytes, 0, 1.0).unwrap();
+    assert_eq!(&png[..4], b"\x89PNG");
+    assert!(parcora::preview::render_page(&bytes, 99, 1.0).is_err());
+    assert_eq!(parcora::preview::kind_of("pieces-jointes/x/a.PDF"), parcora::preview::Kind::Pdf);
+    assert!(parcora::preview::page_count(b"pas un pdf").is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn personal_interventions_are_merged_into_maintenance_plans() {
+    use parcora::models::*;
+    let mut d = SpaceData::default();
+    d.vehicles.push(Vehicle { id: 1, name: "Clio".into(), mileage: 50_000, ..Vehicle::default() });
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 3, 10).unwrap();
+    d.interventions.push(Intervention { id: 5, vehicle_id: 1, date: day, description: "Vidange".into(), workshop: Some("Garage Martin".into()), cost: 120.0, mileage: Some(48_000), ..Intervention::default() });
+    let before = parcora::costs::for_vehicle(&d, 1, None, None).maintenance;
+    assert_eq!(d.merge_interventions_into_plans(), 1);
+    assert!(d.interventions.is_empty());
+    let p = &d.plans[0];
+    assert_eq!((p.task.as_str(), p.last_done_date, p.last_done_km, p.cost), ("Vidange", Some(day), Some(48_000), Some(120.0)));
+    assert_eq!(p.workshop.as_deref(), Some("Garage Martin"));
+    // le tableau de bord (coûts) ne change pas
+    assert_eq!(parcora::costs::for_vehicle(&d, 1, None, None).maintenance, before);
+    // une ligne sans périodicité ne génère jamais d'alerte
+    assert!(parcora::alerts::compute(&d, chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(), 30, 1000).is_empty());
+}

@@ -53,12 +53,11 @@ fn hs(h: &[&str]) -> Vec<String> { h.iter().map(|s| s.to_string()).collect() }
 fn vname(d: &SpaceData, id: i64) -> Cell { Cell::Text(d.vehicle(id).map(|v| v.display()).unwrap_or_else(|| "?".into())) }
 
 pub fn vehicles_sheet(space: Space, d: &SpaceData) -> Sheet {
-    let owner = |id: Option<i64>| id.and_then(|i| d.owners.iter().find(|o| o.id == i)).map(|o| t(&o.name)).unwrap_or(Cell::Empty);
     let (headers, rows): (Vec<String>, Vec<Vec<Cell>>) = match space {
         Space::Game => (hs(&["N° de parc", "Marque", "Modèle", "Places", "Portes", "Carburant", "Date limite CT", "Options", "Observation"]),
             d.vehicles.iter().map(|v| vec![ot(&v.fleet_number), ot(&v.brand), ot(&v.model), oi(v.seats_sitting), oi(v.doors), t(v.energy.label()), od(v.ct_due), t(&crate::options::summary(&v.options)), ot(&v.notes)]).collect()),
-        Space::Personal => (hs(&["Propriétaire", "Nom", "Marque", "Modèle", "Catégorie", "Immatriculation", "VIN", "Année", "Km", "Énergie", "Statut", "Notes"]),
-            d.vehicles.iter().map(|v| vec![owner(v.owner_id), t(&v.name), ot(&v.brand), ot(&v.model), t(v.category.label()), ot(&v.plate), ot(&v.vin), oi(v.year), Cell::Int(v.mileage), t(v.energy.label()), t(v.status.label()), ot(&v.notes)]).collect()),
+        Space::Personal => (hs(&["Nom", "Marque", "Modèle", "Catégorie", "Immatriculation", "VIN", "Année", "Km", "Énergie", "Statut", "Notes"]),
+            d.vehicles.iter().map(|v| vec![t(&v.name), ot(&v.brand), ot(&v.model), t(v.category.label()), ot(&v.plate), ot(&v.vin), oi(v.year), Cell::Int(v.mileage), t(v.energy.label()), t(v.status.label()), ot(&v.notes)]).collect()),
         Space::Fleet => (hs(&["N° parc", "Catégorie", "Marque", "Modèle", "Immatriculation", "VIN", "Année", "Km", "Énergie", "Assises", "Debout", "Norme Euro", "Statut"]),
             d.vehicles.iter().map(|v| vec![ot(&v.fleet_number), t(v.category.label()), ot(&v.brand), ot(&v.model), ot(&v.plate), ot(&v.vin), oi(v.year), Cell::Int(v.mileage), t(v.energy.label()), oi(v.seats_sitting), oi(v.seats_standing), ot(&v.euro_norm), t(v.status.label())]).collect()),
     };
@@ -71,8 +70,16 @@ pub fn documents_sheet(d: &SpaceData) -> Sheet {
 }
 
 pub fn plans_sheet(d: &SpaceData) -> Sheet {
-    Sheet { name: "Plan d'entretien".into(), headers: hs(&["Véhicule", "Tâche", "Tous les (km)", "Tous les (jours)", "Dernière fois (date)", "Dernière fois (km)"]),
-        rows: d.plans.iter().map(|x| vec![vname(d, x.vehicle_id), t(&x.task), oi(x.every_km), oi(x.every_days), od(x.last_done_date), oi(x.last_done_km)]).collect() }
+    // colonnes « Coût » et « Atelier » uniquement si des entretiens réalisés en comportent (espace Véhicules personnels)
+    let extra = d.plans.iter().any(|p| p.cost.is_some() || p.workshop.is_some());
+    let mut headers = hs(&["Véhicule", "Tâche", "Tous les (km)", "Tous les (jours)", "Dernière fois (date)", "Dernière fois (km)"]);
+    if extra { headers.push("Coût (€)".into()); headers.push("Atelier".into()); }
+    let rows = d.plans.iter().map(|x| {
+        let mut r = vec![vname(d, x.vehicle_id), t(&x.task), oi(x.every_km), oi(x.every_days), od(x.last_done_date), oi(x.last_done_km)];
+        if extra { r.push(x.cost.map(Cell::Num).unwrap_or(Cell::Empty)); r.push(ot(&x.workshop)); }
+        r
+    }).collect();
+    Sheet { name: "Plan d'entretien".into(), headers, rows }
 }
 
 pub fn interventions_sheet(d: &SpaceData) -> Sheet {
@@ -109,9 +116,10 @@ pub fn costs_sheet(d: &SpaceData) -> Sheet {
 pub fn all_sheets(space: Space, d: &SpaceData, today: NaiveDate, warn_days: i64, warn_km: i64) -> Vec<Sheet> {
     let mut v = vec![vehicles_sheet(space, d)];
     if space != Space::Game {
-        v.push(documents_sheet(d)); v.push(plans_sheet(d)); v.push(interventions_sheet(d));
-        if space == Space::Fleet { v.push(fuel_sheet(d)); v.push(breakdowns_sheet(d)); }
-        v.push(alerts_sheet(d, today, warn_days, warn_km)); v.push(costs_sheet(d));
+        v.push(documents_sheet(d)); v.push(plans_sheet(d));
+        // Véhicules personnels : pas d'interventions (regroupées dans le plan d'entretien) ni d'échéances (notifications uniquement)
+        if space == Space::Fleet { v.push(interventions_sheet(d)); v.push(fuel_sheet(d)); v.push(breakdowns_sheet(d)); v.push(alerts_sheet(d, today, warn_days, warn_km)); }
+        v.push(costs_sheet(d));
     }
     v
 }

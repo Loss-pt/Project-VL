@@ -247,7 +247,7 @@ impl ParcoraApp {
                         ui.add_space(4.0);
                         ui.label(match card.space {
                             Space::Fleet => "Bus, autocars et véhicules de service : documents, entretien, pannes, carburant et coûts.",
-                            Space::Personal => "Véhicules de particuliers : propriétaires, entretien, rappels et documents.",
+                            Space::Personal => "Véhicules de particuliers : documents, plan d'entretien et rappels.",
                             Space::Game => "Flotte du jeu en ligne Transport Manager, suivie manuellement.",
                         });
                         ui.add_space(8.0);

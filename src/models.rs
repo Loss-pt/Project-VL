@@ -145,6 +145,9 @@ pub struct MaintenancePlan {
     pub every_days: Option<i64>,
     pub last_done_date: Option<NaiveDate>,
     pub last_done_km: Option<i64>,
+    /// Coût de la dernière réalisation et atelier (espace Véhicules personnels : le plan d'entretien remplace les interventions).
+    pub cost: Option<f64>,
+    pub workshop: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -190,4 +193,21 @@ pub struct SpaceData {
 
 impl SpaceData {
     pub fn vehicle(&self, id: i64) -> Option<&Vehicle> { self.vehicles.iter().find(|v| v.id == id) }
+}
+
+impl SpaceData {
+    /// Espace Véhicules personnels : les interventions sont regroupées dans le plan d'entretien (une ligne « réalisée » par intervention).
+    /// Renvoie le nombre d'interventions déplacées.
+    pub fn merge_interventions_into_plans(&mut self) -> usize {
+        let list = std::mem::take(&mut self.interventions);
+        let n = list.len();
+        for i in list {
+            let task = if i.description.trim().is_empty() { i.kind.label().to_string() } else { i.description.trim().to_string() };
+            self.plans.push(MaintenancePlan {
+                id: 0, vehicle_id: i.vehicle_id, task, every_km: None, every_days: None, last_done_date: Some(i.date), last_done_km: i.mileage,
+                cost: if i.cost > 0.0 { Some(i.cost) } else { None }, workshop: i.workshop,
+            });
+        }
+        n
+    }
 }

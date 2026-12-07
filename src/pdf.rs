@@ -167,10 +167,14 @@ pub fn space_report(path: &Path, space: Space, d: &SpaceData, today: NaiveDate, 
     pdf.key_value(&summary);
     pdf.sheet("Véhicules", &excel::vehicles_sheet(space, d));
     if space != Space::Game {
-        pdf.sheet("Échéances", &excel::alerts_sheet(d, today, warn_days, warn_km));
+        if space == Space::Fleet { pdf.sheet("Échéances", &excel::alerts_sheet(d, today, warn_days, warn_km)); }
         pdf.sheet("Coûts par véhicule", &excel::costs_sheet(d));
-        let mut inter = excel::interventions_sheet(d); inter.rows.truncate(30);
-        pdf.sheet("Dernières interventions", &inter);
+        if space == Space::Fleet {
+            let mut inter = excel::interventions_sheet(d); inter.rows.truncate(30);
+            pdf.sheet("Dernières interventions", &inter);
+        } else {
+            pdf.sheet("Plan d'entretien", &excel::plans_sheet(d));
+        }
     }
     pdf.save(path)
 }
@@ -180,7 +184,6 @@ pub fn vehicle_sheet(path: &Path, space: Space, d: &SpaceData, vehicle_id: i64, 
     let v = d.vehicle(vehicle_id).ok_or("Véhicule introuvable.")?;
     let mut pdf = Pdf::new(&format!("Parcora - {}", v.display()), false, &format!("Parcora {version} - fiche véhicule"))?;
     pdf.title(&v.display(), &format!("{} - établie le {}", space.label(), fr_date(today)));
-    let owner = v.owner_id.and_then(|i| d.owners.iter().find(|o| o.id == i)).map(|o| o.name.clone()).unwrap_or_default();
     let s = |o: &Option<String>| o.clone().unwrap_or_default();
     let n = |o: Option<i64>| o.map(|x| x.to_string()).unwrap_or_default();
     pdf.heading("Identification");
@@ -195,7 +198,7 @@ pub fn vehicle_sheet(path: &Path, space: Space, d: &SpaceData, vehicle_id: i64, 
         }
         return pdf.save(path);
     }
-    pdf.key_value(&[("N° de parc", s(&v.fleet_number)), ("Propriétaire", owner), ("Catégorie", v.category.label().into()), ("Marque", s(&v.brand)), ("Modèle", s(&v.model)),
+    pdf.key_value(&[("N° de parc", s(&v.fleet_number)), ("Catégorie", v.category.label().into()), ("Marque", s(&v.brand)), ("Modèle", s(&v.model)),
         ("Immatriculation", s(&v.plate)), ("VIN", s(&v.vin)), ("Année", n(v.year)), ("Kilométrage", format!("{} km", v.mileage)), ("Énergie", v.energy.label().into()),
         ("Places assises", n(v.seats_sitting)), ("Places debout", n(v.seats_standing)), ("Norme Euro", s(&v.euro_norm)), ("Statut", v.status.label().into()),
         ("Prix d'achat", v.purchase_price.map(|p| format!("{p:.0} EUR")).unwrap_or_default()), ("Date d'achat", v.purchase_date.map(fr_date).unwrap_or_default()),
@@ -210,8 +213,8 @@ pub fn vehicle_sheet(path: &Path, space: Space, d: &SpaceData, vehicle_id: i64, 
         ("Consommation", c.consumption_per_100.map(|x| format!("{x:.1} /100 km")).unwrap_or_default()), ("Coût au km", c.cost_per_km.map(|x| format!("{x:.2} EUR")).unwrap_or_default())]);
     pdf.sheet("Documents", &strip(only(excel::documents_sheet(d))));
     pdf.sheet("Plan d'entretien", &strip(only(excel::plans_sheet(d))));
-    pdf.sheet("Interventions", &strip(only(excel::interventions_sheet(d))));
     if space == Space::Fleet {
+        pdf.sheet("Interventions", &strip(only(excel::interventions_sheet(d))));
         let mut fuel = strip(only(excel::fuel_sheet(d))); fuel.rows.truncate(20);
         pdf.sheet("Carburant (20 derniers pleins)", &fuel);
         pdf.sheet("Pannes", &strip(only(excel::breakdowns_sheet(d))));

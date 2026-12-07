@@ -2,6 +2,14 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.10.0 - 7 décembre 2026
+- Véhicules personnels : la colonne « Propriétaire » et l'onglet « Propriétaires » sont supprimés ; le reste du tableau est conservé.
+- Documents : un PDF (ou une image) joint se consulte directement sous le tableau (pages, zoom), se télécharge en un clic (« Télécharger ») ou s'ouvre avec Windows.
+- Échéances : l'onglet est supprimé pour les véhicules personnels ; les échéances s'affichent uniquement en notification (accueil et rappels Windows), comme les contrôles techniques de Transport Manager.
+- Interventions : l'onglet est supprimé ; tout est regroupé dans « Plan d'entretien » (entretien, périodicité, dernière fois, km, coût, atelier). Vos interventions existantes sont déplacées automatiquement dans le plan d'entretien, sans perte.
+- Le tableau de bord ne change pas (les coûts d'entretien du plan d'entretien y sont comptés comme avant).
+- Exports Excel et PDF adaptés (plus de propriétaire, d'interventions ni d'échéances pour les véhicules personnels).
+
 ## 0.9.2 - 2 décembre 2026
 - Relecture complète du code et corrections :
   - Démarrage : si le dossier de données est inaccessible, Parcora ne se ferme plus brutalement ; il travaille dans un dossier temporaire.
