@@ -4,6 +4,7 @@ pub mod space_view;
 pub mod system;
 pub mod theme;
 pub mod filters;
+pub mod fx;
 pub mod options_form;
 pub mod widgets;
 pub mod wizard;
@@ -28,6 +29,8 @@ enum Msg {
 }
 
 struct HomeCard { space: Space, vehicles: usize, alerts: usize }
+/// Véhicule listé sur l'accueil (recherche globale et « derniers ajoutés »).
+struct HomeVehicle { space: Space, name: String, sub: String }
 
 enum Screen { Home, Space(Box<SpaceView>) }
 
@@ -42,6 +45,9 @@ pub struct ParcoraApp {
     screen: Screen,
     home_cards: Vec<HomeCard>,
     home_alerts: Vec<(Space, Alert)>,
+    home_index: Vec<HomeVehicle>,
+    home_recent: Vec<HomeVehicle>,
+    home_search: String,
     notice: Option<(String, Instant)>,
     modal: Option<Modal>,
     settings_open: bool,
@@ -58,7 +64,7 @@ pub struct ParcoraApp {
 }
 
 #[derive(Default, Clone)]
-struct SettingsForm { warn_days: i64, warn_km: i64, backup_folder: String, auto_backup: bool, start_with_windows: bool, check_updates: bool, auto_install: bool, reminders: bool, reminder_hour: u32 }
+struct SettingsForm { dark: bool, warn_days: i64, warn_km: i64, backup_folder: String, auto_backup: bool, start_with_windows: bool, check_updates: bool, auto_install: bool, reminders: bool, reminder_hour: u32 }
 
 pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 { let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8; Color32::from_rgb(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b())) }
 
@@ -81,7 +87,7 @@ impl ParcoraApp {
         theme::apply(&cc.egui_ctx, settings.is_dark());
 
         let (tx, rx) = channel();
-        Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], notice: None, modal: None, settings_open: false,
+        Self { store, settings, screen: Screen::Home, home_cards: vec![], home_alerts: vec![], home_index: vec![], home_recent: vec![], home_search: String::new(), notice: None, modal: None, settings_open: false,
             form: SettingsForm::default(), tx, rx, update_status: String::new(), update_found: None, download_progress: None, busy_update: false, boot_start: Instant::now(), boot_stage: 0, shown_at: Instant::now() }
     }
 
@@ -134,12 +140,17 @@ impl ParcoraApp {
     fn save_settings(&mut self) { if let Err(e) = self.settings.save(&self.data_folder()) { self.notify(format!("Paramètres non enregistrés : {e}")); } }
 
     fn refresh_home(&mut self) {
-        self.home_cards.clear(); self.home_alerts.clear();
+        self.home_cards.clear(); self.home_alerts.clear(); self.home_index.clear(); self.home_recent.clear();
         for space in [Space::Fleet, Space::Personal, Space::Game] {
             let data = self.store.load(space).unwrap_or_default();
             let list = alerts::compute(&data, today(), self.settings.warn_days, self.settings.warn_km);
             self.home_cards.push(HomeCard { space, vehicles: data.vehicles.len(), alerts: list.len() });
             for a in list.into_iter().take(5) { self.home_alerts.push((space, a)); }
+            let hv = |v: &Vehicle| HomeVehicle { space, name: v.display(), sub: [v.brand.clone(), v.model.clone()].into_iter().flatten().collect::<Vec<_>>().join(" ") };
+            for v in &data.vehicles { self.home_index.push(hv(v)); }
+            let mut recent: Vec<&Vehicle> = data.vehicles.iter().collect();
+            recent.sort_by_key(|v| std::cmp::Reverse(v.id));
+            for v in recent.into_iter().take(2) { self.home_recent.push(hv(v)); }
         }
     }
 
@@ -192,24 +203,26 @@ impl ParcoraApp {
 
     // ---------- interface ----------
     fn header(&mut self, ctx: &egui::Context) {
-        let mut do_theme = false; let mut do_backup = false; let mut do_restore = false; let mut do_settings = false;
-        egui::TopBottomPanel::top("header").frame(egui::Frame::none().fill(theme::PRIMARY).inner_margin(egui::Margin::symmetric(16.0, 10.0))).show(ctx, |ui| {
+        let dark = self.settings.is_dark();
+        let pal = theme::palette(dark);
+        let mut do_backup = false; let mut do_restore = false; let mut do_settings = false;
+        egui::TopBottomPanel::top("header").frame(egui::Frame::none().fill(pal.surface).stroke(egui::Stroke::new(1.0_f32, pal.border)).inner_margin(egui::Margin::symmetric(24.0, 10.0))).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.add(egui::Image::from_bytes("bytes://parcora.png", include_bytes!("../../assets/parcora.png").as_slice()).fit_to_exact_size(egui::vec2(36.0, 36.0)));
-                ui.label(RichText::new("Parcora").size(24.0).strong().color(Color32::WHITE));
-                ui.label(RichText::new("Gestion de parc de véhicules").color(Color32::from_rgb(0xC9, 0xDD, 0xD7)));
+                ui.add(egui::Image::from_bytes("bytes://parcora.png", include_bytes!("../../assets/parcora.png").as_slice()).fit_to_exact_size(egui::vec2(30.0, 30.0)));
+                ui.label(RichText::new("Parcora").size(22.0).strong().color(theme::accent_text(dark)));
+                ui.label(RichText::new("Gestion de parc de véhicules").color(pal.muted));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("Paramètres").clicked() { do_settings = true; }
-                    if ui.button("Restaurer").clicked() { do_restore = true; }
-                    if ui.button("Sauvegarder").clicked() { do_backup = true; }
-                    if ui.button(if self.settings.is_dark() { "Thème clair" } else { "Thème sombre" }).clicked() { do_theme = true; }
+                    if fx::ghost(ui, "Paramètres", dark).clicked() { do_settings = true; }
+                    if fx::ghost(ui, "Restaurer", dark).clicked() { do_restore = true; }
+                    if fx::ghost(ui, "Sauvegarder", dark).clicked() { do_backup = true; }
                 });
             });
         });
-        if do_theme {
-            self.settings.theme = if self.settings.is_dark() { "Light".into() } else { "Dark".into() };
-            theme::apply(ctx, self.settings.is_dark()); self.save_settings();
-        }
+        self.header_actions(ctx, do_backup, do_restore, do_settings);
+    }
+
+    fn header_actions(&mut self, ctx: &egui::Context, do_backup: bool, do_restore: bool, do_settings: bool) {
+        let _ = ctx;
         if do_backup {
             self.save_current();
             match backup::backup(&self.store, &self.settings.backup_dir(&self.data_folder()), chrono::Local::now().naive_local()) {
@@ -224,76 +237,187 @@ impl ParcoraApp {
         if do_settings {
             let s = &self.settings;
             self.form = SettingsForm { warn_days: s.warn_days, warn_km: s.warn_km, backup_folder: s.backup_dir(&self.data_folder()).to_string_lossy().into_owned(), auto_backup: s.auto_backup,
-                start_with_windows: system::is_autostart_enabled(), check_updates: s.check_updates_at_startup, auto_install: s.auto_install_updates, reminders: s.reminders_enabled, reminder_hour: s.reminder_hour };
+                start_with_windows: system::is_autostart_enabled(), check_updates: s.check_updates_at_startup, auto_install: s.auto_install_updates, reminders: s.reminders_enabled, reminder_hour: s.reminder_hour, dark: s.is_dark() };
             if !system::is_installed_exe() && self.update_status.is_empty() { self.update_status = "Mode développement : la mise à jour et le démarrage automatiques ne fonctionnent qu'avec Parcora.exe.".into(); }
             self.settings_open = true;
         }
     }
 
-    fn home(&mut self, ui: &mut egui::Ui) -> Option<Space> {
-        let pal = theme::palette(self.settings.is_dark());
-        let mut open = None;
+    /// Accueil : retourne l'espace à ouvrir (avec une recherche à préremplir éventuelle).
+    fn home(&mut self, ui: &mut egui::Ui) -> Option<(Space, String)> {
+        let dark = self.settings.is_dark();
+        let pal = theme::palette(dark);
+        let t = self.shown_at.elapsed().as_secs_f32();
+        let mut open: Option<(Space, String)> = None;
+        let ctx = ui.ctx().clone();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            ui.add_space(12.0);
-            ui.label(RichText::new("Bienvenue").size(28.0).strong());
-            ui.label(RichText::new("Choisissez un espace de gestion.").color(pal.muted));
-            ui.add_space(12.0);
-            ui.columns(3, |cols| {
-                for (i, card) in self.home_cards.iter().enumerate() {
-                    let hover_id = egui::Id::new(("card-hover", i));
-                    let hot = cols[i].ctx().animate_bool_with_time(hover_id, cols[i].ctx().data(|d| d.get_temp::<bool>(hover_id)).unwrap_or(false), 0.18);
-                    let frame = egui::Frame::group(cols[i].style()).stroke(egui::Stroke::new(1.0 + hot, lerp_color(pal.border, theme::SECONDARY, hot))).fill(lerp_color(pal.bg, pal.surface, hot));
-                    let resp = cols[i].with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| frame.show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.set_min_height(170.0);
-                        ui.label(RichText::new(card.space.label()).size(20.0).strong().color(theme::SECONDARY));
-                        ui.add_space(4.0);
-                        ui.label(match card.space {
-                            Space::Fleet => "Bus, autocars et véhicules de service : documents, entretien, pannes, carburant et coûts.",
-                            Space::Personal => "Véhicules de particuliers : documents, plan d'entretien et rappels.",
-                            Space::Game => "Flotte du jeu en ligne Transport Manager, suivie manuellement.",
-                        });
-                        ui.add_space(8.0);
-                        ui.label(RichText::new(format!("{} véhicule(s)", card.vehicles)).strong());
-                        if card.alerts == 0 { ui.label(RichText::new("Aucune alerte").color(pal.muted)); } else { ui.label(RichText::new(format!("{} alerte(s)", card.alerts)).color(pal.danger)); }
-                        ui.add_space(8.0);
-                        if ui.add(egui::Button::new(RichText::new("Ouvrir").color(Color32::WHITE)).fill(theme::PRIMARY)).clicked() { open = Some(card.space); }
-                    }));
-                    let over = resp.response.rect.contains(cols[i].input(|i| i.pointer.hover_pos()).unwrap_or_default());
-                    cols[i].ctx().data_mut(|d| d.insert_temp(hover_id, over));
-                }
-            });
-            ui.add_space(20.0);
-            ui.label(RichText::new("Échéances à surveiller").size(18.0).strong());
-            ui.add_space(6.0);
-            if self.home_alerts.is_empty() { ui.label(RichText::new("Aucune échéance proche ou dépassée.").color(pal.muted)); }
-            for (space, a) in &self.home_alerts {
-                let bg = if a.level == AlertLevel::Overdue { pal.danger_soft } else { pal.warn_soft };
-                let when = match (a.days_left, a.due_km) {
-                    (Some(d), _) if d < 0 => format!("dépassé de {} j", -d), (Some(0), _) => "aujourd'hui".into(), (Some(d), _) => format!("dans {d} j"),
-                    (None, Some(k)) => format!("à {k} km"), _ => String::new() };
-                egui::Frame::none().fill(bg).rounding(6.0).inner_margin(egui::Margin::symmetric(12.0, 7.0)).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(format!("[{}]  {} - {}  ({})", space.label(), a.vehicle_name, a.what, when));
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Bienvenue").size(30.0).strong());
+                    ui.label(RichText::new("Choisissez un espace ou cherchez un véhicule.").color(pal.muted));
                 });
-                ui.add_space(4.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.home_search).hint_text("Rechercher dans tous les espaces…").desired_width(360.0).margin(egui::vec2(14.0, 9.0)));
+                });
+            });
+            ui.add_space(14.0);
+            let q = self.home_search.trim().to_lowercase();
+            if !q.is_empty() {
+                let hits: Vec<&HomeVehicle> = self.home_index.iter().filter(|h| h.name.to_lowercase().contains(&q) || h.sub.to_lowercase().contains(&q)).collect();
+                ui.label(RichText::new(format!("{} véhicule(s) trouvé(s)", hits.len())).color(pal.muted));
+                ui.add_space(6.0);
+                for (i, h) in hits.iter().take(40).enumerate() {
+                    let k = fx::stagger(t.max(0.3), 0, 0.0, 0.3) * ease(((self.home_search.len() as f32) * 0.0 + 1.0).min(1.0)) ;
+                    let _ = (i, k);
+                    let r = egui::Frame::none().fill(pal.surface).stroke(egui::Stroke::new(1.0_f32, pal.border)).rounding(12.0).inner_margin(egui::Margin::symmetric(14.0, 9.0)).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(&h.name).strong());
+                            ui.label(RichText::new(&h.sub).color(pal.muted));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(RichText::new(h.space.label()).color(theme::accent_text(dark))); });
+                        });
+                    }).response;
+                    let r = ui.interact(r.rect, ui.id().with(("hit", i)), egui::Sense::click());
+                    if r.hovered() { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::PointingHand); ui.painter().rect_stroke(r.rect, 12.0, egui::Stroke::new(1.5_f32, theme::accent_text(dark))); }
+                    if r.clicked() { open = Some((h.space, self.home_search.trim().to_string())); }
+                    ui.add_space(4.0);
+                }
+                return;
             }
+            // --- grandes cartes colorées ---
+            let gap = 20.0;
+            let w = ((ui.available_width() - 2.0 * gap) / 3.0).floor();
+            let (rect0, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 250.0), egui::Sense::hover());
+            let order = [Space::Game, Space::Personal, Space::Fleet];
+            for (i, space) in order.iter().enumerate() {
+                let Some(card) = self.home_cards.iter().find(|c| c.space == *space) else { continue };
+                let k = fx::stagger(t, i, 0.09, 0.5);
+                let base = egui::Rect::from_min_size(rect0.min + egui::vec2(i as f32 * (w + gap), 0.0), egui::vec2(w, 250.0));
+                let id = ui.id().with(("home-card", i));
+                let resp = ui.interact(base, id, egui::Sense::click());
+                let hot = ctx.animate_bool_with_time(id.with("hot"), resp.hovered(), 0.18);
+                let rect = base.translate(egui::vec2(0.0, (1.0 - k) * 26.0 - hot * 4.0));
+                let (c0, c1, desc) = match space {
+                    Space::Game => (rgb(0x1D3F72, dark, 0x16294A), rgb(0x3A6EC0, dark, 0x2B538F), "Flotte du jeu en ligne, suivie manuellement."),
+                    Space::Personal => (rgb(0x0F5C4E, dark, 0x0C3F36), rgb(0x2E9C86, dark, 0x1F7A68), "Documents, entretien et rappels."),
+                    Space::Fleet => (rgb(0x8A4B00, dark, 0x6B3A00), rgb(0xD98A1F, dark, 0xB06E14), "Bus, autocars et véhicules de service."),
+                };
+                let p = ui.painter();
+                if hot > 0.0 || k > 0.0 { p.add(egui::epaint::Shadow { offset: egui::vec2(0.0, 6.0 + 6.0 * hot), blur: 14.0 + 12.0 * hot, spread: 0.0, color: Color32::from_black_alpha((26.0 + 30.0 * hot) as u8) }.as_shape(rect, 22.0)); }
+                fx::gradient_rounded(p, rect, 22.0, c0, c1, k);
+                p.circle_filled(rect.right_top() + egui::vec2(-72.0 + hot * 4.0, 72.0), 54.0 + hot * 6.0, Color32::from_white_alpha((30.0 * k) as u8));
+                let white = Color32::WHITE.gamma_multiply(k);
+                let tile = egui::Rect::from_min_size(rect.min + egui::vec2(24.0, 24.0), egui::vec2(52.0, 52.0));
+                p.rect_filled(tile, 14.0, Color32::from_rgba_unmultiplied(255, 255, 255, (240.0 * k) as u8));
+                let inner = tile.shrink(10.0);
+                match space {
+                    Space::Game => { p.text(tile.center(), egui::Align2::CENTER_CENTER, "TM", egui::FontId::proportional(18.0), Color32::from_rgb(0x1D, 0x3F, 0x72).gamma_multiply(k)); }
+                    Space::Personal => fx::paint_car(p, inner, Color32::from_rgb(0x0F, 0x5C, 0x4E).gamma_multiply(k)),
+                    Space::Fleet => fx::paint_bus(p, inner, Color32::from_rgb(0x8A, 0x4B, 0x00).gamma_multiply(k)),
+                }
+                p.text(rect.min + egui::vec2(24.0, 100.0), egui::Align2::LEFT_CENTER, space.label(), egui::FontId::proportional(24.0), white);
+                p.text(rect.min + egui::vec2(24.0, 128.0), egui::Align2::LEFT_CENTER, desc, egui::FontId::proportional(13.5), Color32::WHITE.gamma_multiply(0.85 * k));
+                let n = fx::count_up(&ctx, id.with("n"), card.vehicles);
+                let big = p.layout_no_wrap(n.to_string(), egui::FontId::proportional(44.0), white);
+                let bpos = egui::pos2(rect.left() + 24.0, rect.bottom() - 24.0 - big.size().y);
+                let bw = big.size().x;
+                p.galley_with_override_text_color(bpos, big, white);
+                p.text(egui::pos2(rect.left() + 24.0 + bw + 8.0, rect.bottom() - 32.0), egui::Align2::LEFT_BOTTOM, "véhicules", egui::FontId::proportional(14.0), Color32::WHITE.gamma_multiply(0.85 * k));
+                let label = if card.alerts == 0 { "Aucune alerte".to_string() } else if card.alerts == 1 { "1 alerte".into() } else { format!("{} alertes", card.alerts) };
+                let g = p.layout_no_wrap(label, egui::FontId::proportional(13.5), Color32::from_rgb(0x1F, 0x2A, 0x37).gamma_multiply(k));
+                let pill = egui::Rect::from_min_size(egui::pos2(rect.right() - 24.0 - g.size().x - 28.0, rect.bottom() - 24.0 - 34.0), egui::vec2(g.size().x + 28.0, 34.0));
+                p.rect_filled(pill, 17.0, Color32::from_rgba_unmultiplied(255, 255, 255, (255.0 * k) as u8));
+                p.galley_with_override_text_color(pill.center() - g.size() / 2.0, g, Color32::from_rgb(0x1F, 0x2A, 0x37).gamma_multiply(k));
+                if resp.hovered() { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::PointingHand); }
+                if resp.clicked() { open = Some((*space, String::new())); }
+            }
+            ui.add_space(20.0);
+            // --- échéances + derniers ajouts ---
+            let w2 = ((ui.available_width() - gap) / 2.0).floor();
+            let kk = fx::stagger(t, 3, 0.09, 0.5);
+            ui.scope(|ui| {
+                ui.set_opacity(kk);
+                if kk < 1.0 { ui.add_space((1.0 - kk) * 16.0); }
+                ui.horizontal_top(|ui| {
+                    let card = |ui: &mut egui::Ui, title: &str, body: &mut dyn FnMut(&mut egui::Ui)| {
+                        egui::Frame::none().fill(pal.surface).stroke(egui::Stroke::new(1.0_f32, pal.border)).rounding(18.0).inner_margin(egui::Margin::same(20.0)).show(ui, |ui| {
+                            ui.set_width(w2 - 42.0); ui.set_min_height(210.0);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new(title).size(17.0).strong());
+                                ui.add_space(8.0);
+                                body(ui);
+                            });
+                        });
+                    };
+                    card(ui, "Échéances à surveiller", &mut |ui| {
+                        if self.home_alerts.is_empty() { ui.label(RichText::new("Aucune échéance proche ou dépassée.").color(pal.muted)); }
+                        for (space, a) in self.home_alerts.iter().take(6) {
+                            let over = a.level == AlertLevel::Overdue;
+                            let when = match (a.days_left, a.due_km) {
+                                (Some(d), _) if d < 0 => format!("dépassé de {} j", -d), (Some(0), _) => "aujourd'hui".into(), (Some(d), _) => format!("dans {d} j"),
+                                (None, Some(k)) => format!("à {k} km"), _ => String::new() };
+                            ui.horizontal(|ui| {
+                                let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                                ui.painter().circle_filled(r.center() + egui::vec2(0.0, 2.0), 5.0, if over { Color32::from_rgb(0xC0, 0x39, 0x2B) } else { Color32::from_rgb(0xE0, 0x8A, 0x00) });
+                                ui.vertical(|ui| {
+                                    ui.label(RichText::new(format!("{} · {}", a.vehicle_name, a.what)).strong());
+                                    ui.label(RichText::new(format!("{when} · {}", space.label())).small().color(pal.muted));
+                                });
+                            });
+                            ui.add_space(4.0);
+                        }
+                    });
+                    ui.add_space(gap - 2.0);
+                    card(ui, "Derniers véhicules ajoutés", &mut |ui| {
+                        if self.home_recent.is_empty() { ui.label(RichText::new("Aucun véhicule pour l'instant.").color(pal.muted)); }
+                        for (i, h) in self.home_recent.iter().take(5).enumerate() {
+                            let r = ui.horizontal(|ui| {
+                                let (tile, _) = ui.allocate_exact_size(egui::vec2(38.0, 38.0), egui::Sense::hover());
+                                let (bg, fg) = match h.space { Space::Game => (rgb(0xDCE8F7, dark, 0x1E3355), rgb(0x1D3F72, dark, 0xA9C7F5)), Space::Personal => (rgb(0xDDF3E4, dark, 0x17382A), rgb(0x14532D, dark, 0x8FE0AE)), Space::Fleet => (rgb(0xFFE9C7, dark, 0x4A3715), rgb(0x7A3E00, dark, 0xF8C77A)) };
+                                ui.painter().rect_filled(tile, 10.0, bg);
+                                let ini: String = h.name.chars().filter(|c| c.is_alphanumeric()).take(2).collect::<String>().to_uppercase();
+                                ui.painter().text(tile.center(), egui::Align2::CENTER_CENTER, ini, egui::FontId::proportional(13.0), fg);
+                                ui.vertical(|ui| {
+                                    ui.label(RichText::new(if h.sub.is_empty() || h.name.contains(&h.sub) { h.name.clone() } else { format!("{} · {}", h.name, h.sub) }).strong());
+                                    ui.label(RichText::new(h.space.label()).small().color(pal.muted));
+                                });
+                            }).response;
+                            let r = ui.interact(r.rect, ui.id().with(("recent", i)), egui::Sense::click());
+                            if r.hovered() { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::PointingHand); }
+                            if r.clicked() { open = Some((h.space, h.name.clone())); }
+                            ui.add_space(6.0);
+                        }
+                    });
+                });
+            });
+            let _ = w;
         });
         open
     }
 
     fn settings_window(&mut self, ctx: &egui::Context) {
         if !self.settings_open { return; }
-        let mut open = self.settings_open; let mut save = false; let mut check = false; let mut install = false; let mut browse = false;
+        let mut open = self.settings_open; let mut do_backup = false; let mut do_restore = false; let mut save = false; let mut check = false; let mut install = false; let mut browse = false;
         egui::Window::new("Paramètres").open(&mut open).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             ui.set_width(540.0);
             let h = |ui: &mut egui::Ui, t: &str| { ui.add_space(8.0); ui.label(RichText::new(t).size(16.0).strong().color(theme::SECONDARY)); };
+            h(ui, "Apparence");
+            ui.horizontal(|ui| {
+                ui.label("Thème");
+                if ui.selectable_label(!self.form.dark, "  Clair  ").clicked() { self.form.dark = false; }
+                if ui.selectable_label(self.form.dark, "  Sombre  ").clicked() { self.form.dark = true; }
+            });
             h(ui, "Alertes");
             ui.horizontal(|ui| { ui.label("Alerte avant échéance (jours)"); ui.add(egui::DragValue::new(&mut self.form.warn_days).range(0..=365)); });
             ui.horizontal(|ui| { ui.label("Alerte avant entretien (km)"); ui.add(egui::DragValue::new(&mut self.form.warn_km).range(0..=100_000).speed(50)); });
             h(ui, "Sauvegardes");
             ui.horizontal(|ui| { ui.label("Dossier"); ui.add(egui::TextEdit::singleline(&mut self.form.backup_folder).desired_width(320.0)); if ui.button("Parcourir…").clicked() { browse = true; } });
             ui.checkbox(&mut self.form.auto_backup, "Sauvegarde automatique (une par jour, 10 conservées)");
+            ui.horizontal(|ui| {
+                if ui.button("Sauvegarder maintenant").clicked() { do_backup = true; }
+                if ui.button("Restaurer une sauvegarde…").clicked() { do_restore = true; }
+            });
             ui.label(RichText::new(format!("Données : {}", self.store.folder.display())).weak());
             h(ui, "Démarrage");
             ui.checkbox(&mut self.form.start_with_windows, "Lancer Parcora au démarrage de Windows");
@@ -315,6 +439,7 @@ impl ParcoraApp {
                 if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).clicked() { save = true; }
             });
         });
+        if do_backup || do_restore { self.header_actions(ctx, do_backup, do_restore, false); }
         if browse { if let Some(p) = system::pick_folder() { self.form.backup_folder = p.to_string_lossy().into_owned(); } }
         if check { self.spawn_check(ctx.clone(), true); }
         if install { if let Some(r) = self.update_found.clone() { self.modal = Some(Modal::UpdateAvailable(r)); } }
@@ -332,7 +457,9 @@ impl ParcoraApp {
             let s = &mut self.settings;
             s.reminders_enabled = rem.0; s.reminder_hour = rem.1;
             s.warn_days = f.warn_days; s.warn_km = f.warn_km; s.auto_backup = f.auto_backup; s.backup_folder = Some(f.backup_folder.trim().to_string());
+            let new_dark = f.dark; s.theme = if new_dark { "Dark".into() } else { "Light".into() };
             s.start_with_windows = start; s.check_updates_at_startup = f.check_updates; s.auto_install_updates = f.auto_install;
+            theme::apply(ctx, self.settings.is_dark());
             self.save_settings(); open = false; self.refresh_home();
         }
         self.settings_open = open;
@@ -397,7 +524,12 @@ impl eframe::App for ParcoraApp {
             if self.boot_stage >= 6 && self.boot_start.elapsed() >= Duration::from_millis(1600) { self.shown_at = Instant::now(); }
             return;
         }
-        self.header(ctx);
+        let mut bar_event = SpaceEvent::None;
+        match &mut self.screen {
+            Screen::Home => self.header(ctx),
+            Screen::Space(view) => bar_event = view.top_bar(ctx, &self.settings),
+        }
+        if let SpaceEvent::Settings = bar_event { self.header_actions(ctx, false, false, true); }
 
         if let Some((_, t)) = &self.notice { if t.elapsed() > Duration::from_secs(8) { self.notice = None; } else { ctx.request_repaint_after(Duration::from_secs(1)); } }
         if let Some((text, _)) = self.notice.clone() {
@@ -411,10 +543,10 @@ impl eframe::App for ParcoraApp {
             ui.set_opacity(fade);
             if fade < 1.0 { ui.add_space((1.0 - fade) * 14.0); }
             match &mut self.screen {
-                Screen::Home => { if let Some(space) = self.home(ui) {
-                    match SpaceView::open(&self.store, space) { Ok(v) => next = Some(Screen::Space(Box::new(v))), Err(e) => self.notice = Some((format!("Impossible d'ouvrir l'espace : {e}"), Instant::now())) }
+                Screen::Home => { if let Some((space, query)) = self.home(ui) {
+                    match SpaceView::open(&self.store, space) { Ok(mut v) => { v.set_search(query); next = Some(Screen::Space(Box::new(v))) }, Err(e) => self.notice = Some((format!("Impossible d'ouvrir l'espace : {e}"), Instant::now())) }
                 } }
-                Screen::Space(view) => { if let SpaceEvent::Back = view.show(ctx, ui, &self.settings) { next = Some(Screen::Home); } }
+                Screen::Space(view) => { view.show(ctx, ui, &self.settings); if let SpaceEvent::Back = bar_event { next = Some(Screen::Home); } }
             }
         });
         if let Some(n) = next { let home = matches!(n, Screen::Home); self.screen = n; self.shown_at = Instant::now(); if home { self.refresh_home(); } }
@@ -425,3 +557,6 @@ impl eframe::App for ParcoraApp {
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) { self.save_current(); }
 }
+
+/// Couleur claire `light` (0xRRGGBB) ou sa variante sombre `dark_rgb`.
+fn rgb(light: u32, dark: bool, dark_rgb: u32) -> Color32 { let v = if dark { dark_rgb } else { light }; Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8) }

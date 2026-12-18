@@ -414,3 +414,26 @@ impl VehicleWizard {
             year, mileage, energy: self.energy, status: self.status, notes: opt(&self.notes), ..Vehicle::default() })
     }
 }
+
+thread_local! { static LOGO_CACHE: std::cell::RefCell<HashMap<String, Option<egui::load::Bytes>>> = Default::default(); }
+
+/// Logo de marque (fichier utilisateur prioritaire, sinon logo embarqué, sinon monogramme) dans une tuile `rect`.
+pub fn paint_brand_logo(ui: &mut Ui, folder: &std::path::Path, brand: &str, rect: egui::Rect) {
+    let key = slug(brand);
+    let bytes = LOGO_CACHE.with(|c| {
+        c.borrow_mut().entry(key.clone()).or_insert_with(|| {
+            match std::fs::read(folder.join("logos-marques").join(format!("{key}.png"))) {
+                Ok(b) => Some(egui::load::Bytes::Shared(Arc::from(b.into_boxed_slice()))),
+                Err(_) => crate::logos_data::logo_bytes(&key).map(egui::load::Bytes::Static),
+            }
+        }).clone()
+    });
+    let size = rect.width();
+    match bytes {
+        Some(b) => { egui::Image::from_bytes(format!("bytes://marque-{key}"), b).fit_to_exact_size(Vec2::splat(size)).paint_at(ui, rect); }
+        None => {
+            ui.painter().rect_filled(rect.shrink(size * 0.04), size * 0.18, monogram_color(brand));
+            ui.painter().text(rect.center(), Align2::CENTER_CENTER, initials(brand), FontId::proportional(size * 0.36), Color32::WHITE);
+        }
+    }
+}

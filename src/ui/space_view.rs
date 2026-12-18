@@ -34,7 +34,7 @@ impl Tab {
     }
 }
 
-pub enum SpaceEvent { None, Back }
+pub enum SpaceEvent { None, Back, Settings }
 
 enum Export { Excel, Report, Vehicle(i64) }
 
@@ -59,6 +59,8 @@ pub struct SpaceView {
     options_for: Option<(usize, usize)>,
     preview: Option<DocPreview>,
     wizard: Option<super::wizard::VehicleWizard>,
+    cards: bool,
+    alert_cache: Option<(Instant, usize)>,
 }
 
 /// Aperçu d'une pièce jointe (PDF ou image) affiché sous le tableau des documents.
@@ -86,11 +88,13 @@ impl SpaceView {
         let mut data = db::load_all(&conn)?;
         // Véhicules personnels : les interventions existantes sont regroupées dans le plan d'entretien
         let migrated = if space == Space::Personal { data.merge_interventions_into_plans() } else { 0 };
-        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, merge: None, filter: Default::default(), search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None };
+        let mut view = Self { space, conn, data_folder: store.folder.clone(), data, tab: Tab::Vehicles, status: String::new(), status_is_error: false, last_save: Instant::now(), import: None, tm_browser: None, merge: None, filter: Default::default(), search: String::new(), tab_at: Instant::now(), options_for: None, preview: None, wizard: None, cards: true, alert_cache: None };
         if migrated > 0 { if view.save() { view.status = format!("{migrated} intervention(s) regroupée(s) dans le plan d'entretien."); } }
         Ok(view)
     }
 
+    /// Préremplit la recherche (ouverture depuis la recherche de l'accueil).
+    pub fn set_search(&mut self, q: String) { self.search = q; }
     pub fn data(&self) -> &SpaceData { &self.data }
 
     /// Enregistre tout. En cas d'erreur, le message est affiché dans la barre d'état.
@@ -101,54 +105,67 @@ impl SpaceView {
         }
     }
 
-    pub fn show(&mut self, ctx: &egui::Context, ui: &mut Ui, settings: &AppSettings) -> SpaceEvent {
-        let pal = theme::palette(settings.is_dark());
+    /// Barre du haut d'un espace : retour à l'accueil, nom de l'espace, onglets et actions.
+    pub fn top_bar(&mut self, ctx: &egui::Context, settings: &AppSettings) -> SpaceEvent {
+        let dark = settings.is_dark();
+        let pal = theme::palette(dark);
         let mut event = SpaceEvent::None;
         let mut export: Option<Export> = None;
+        let tabs = Tab::for_space(self.space);
+        let previous = self.tab;
+        let alerts_n = match self.alert_cache {
+            Some((at, n)) if at.elapsed() < Duration::from_secs(2) => n,
+            _ => { let n = alerts::compute(&self.data, today(), settings.warn_days, settings.warn_km).len(); self.alert_cache = Some((Instant::now(), n)); n }
+        };
+        egui::TopBottomPanel::top("space-bar").frame(egui::Frame::none().fill(pal.surface).stroke(egui::Stroke::new(1.0_f32, pal.border)).inner_margin(egui::Margin::symmetric(20.0, 9.0))).show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.add(egui::Image::from_bytes("bytes://parcora.png", include_bytes!("../../assets/parcora.png").as_slice()).fit_to_exact_size(egui::vec2(28.0, 28.0)));
+                ui.label(RichText::new("Parcora").size(20.0).strong().color(theme::accent_text(dark)));
+                ui.add_space(6.0);
+                if ui.add(egui::Button::new(RichText::new("‹  Accueil").strong()).rounding(16.0).min_size(egui::vec2(0.0, 32.0))).on_hover_text("Retour à l'accueil").clicked() && self.save() { event = SpaceEvent::Back; }
+                ui.add_space(4.0);
+                let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                ui.painter().circle_filled(dot.center(), 4.0, theme::accent_text(dark));
+                ui.label(RichText::new(self.space.label()).strong());
+                ui.add_space(8.0);
+                for t in &tabs {
+                    let badge = if *t == Tab::Alerts && alerts_n > 0 { Some(alerts_n) } else { None };
+                    if super::fx::pill(ui, t.label(), self.tab == *t, badge, dark).clicked() { self.tab = *t; }
+                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if super::fx::ghost(ui, "Paramètres", dark).clicked() { event = SpaceEvent::Settings; }
+                    ui.menu_button(RichText::new("Exporter").color(pal.muted), |ui| {
+                        if ui.button("Excel : tout l'espace").clicked() { export = Some(Export::Excel); ui.close_menu(); }
+                        if ui.button("PDF : rapport de l'espace").clicked() { export = Some(Export::Report); ui.close_menu(); }
+                        ui.menu_button("PDF : fiche d'un véhicule", |ui| {
+                            egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                                for v in self.data.vehicles.iter().filter(|v| v.id != 0) { if ui.button(v.display()).clicked() { export = Some(Export::Vehicle(v.id)); ui.close_menu(); } }
+                            });
+                        });
+                    });
+                    if super::fx::ghost(ui, "Importer", dark).on_hover_text("Fichier CSV, Excel ou page enregistrée de Transport Manager").clicked() { self.pick_import(); }
+                    if super::fx::ghost(ui, "Enregistrer", dark).on_hover_text("Ctrl+S").clicked() { self.save(); }
+                });
+            });
+        });
+        if let Some(e) = export { self.export(e, settings); }
+        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); }
+        event
+    }
+
+    pub fn show(&mut self, ctx: &egui::Context, ui: &mut Ui, settings: &AppSettings) -> SpaceEvent {
+        let pal = theme::palette(settings.is_dark());
+        let event = SpaceEvent::None;
 
         self.poll_tm_browser(ctx);
         if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) { self.save(); }
         if self.last_save.elapsed() > Duration::from_secs(30) { self.save(); }
         ctx.request_repaint_after(Duration::from_secs(5));
 
-        ui.horizontal(|ui| {
-            if ui.button("« Accueil").clicked() && self.save() { event = SpaceEvent::Back; }
-            ui.label(RichText::new(self.space.label()).size(22.0).strong());
-            if ui.add(egui::Button::new(RichText::new("Enregistrer").color(Color32::WHITE)).fill(theme::PRIMARY)).on_hover_text("Ctrl+S").clicked() { self.save(); }
-            if ui.button("Importer (CSV / Excel / page Transport Manager)…").clicked() { self.pick_import(); }
-            if ui.button("Fusionner les doublons…").on_hover_text("Cherche les véhicules en double (même n° de parc, ou « 723 » et « 723 Solaris… ») et propose de les rassembler").clicked() { self.open_merge(true); }
-            if self.space == Space::Game {
-                let running = self.tm_browser.is_some();
-                if ui.add_enabled(!running, egui::Button::new("Récupérer depuis Transport Manager…")).on_hover_text("Ouvre le site dans une fenêtre : connectez-vous, ouvrez la liste des véhicules et cliquez sur le bouton bleu. Parcora lit chaque fiche (places, portes, kilométrage, CT…).").clicked() { self.start_tm_browser(); }
-            }
-            ui.menu_button("Exporter", |ui| {
-                if ui.button("Excel : tout l'espace").clicked() { export = Some(Export::Excel); ui.close_menu(); }
-                if ui.button("PDF : rapport de l'espace").clicked() { export = Some(Export::Report); ui.close_menu(); }
-                ui.menu_button("PDF : fiche d'un véhicule", |ui| {
-                    egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
-                        for v in self.data.vehicles.iter().filter(|v| v.id != 0) { if ui.button(v.display()).clicked() { export = Some(Export::Vehicle(v.id)); ui.close_menu(); } }
-                    });
-                });
-            });
-            if !self.status.is_empty() {
-                let c = if self.status_is_error { pal.danger } else { pal.muted };
-                ui.label(RichText::new(&self.status).color(c));
-            }
-        });
-        ui.add_space(4.0);
-        if let Some(e) = export { self.export(e, settings); }
-
-        let tabs = Tab::for_space(self.space);
-        let previous = self.tab;
-        ui.horizontal_wrapped(|ui| {
-            for t in &tabs {
-                let selected = self.tab == *t;
-                let text = if selected { RichText::new(t.label()).strong().color(Color32::WHITE) } else { RichText::new(t.label()) };
-                if ui.add(egui::Button::new(text).fill(if selected { theme::PRIMARY } else { pal.surface_alt })).clicked() { self.tab = *t; }
-            }
-        });
-        if self.tab != previous { self.save(); self.search.clear(); self.tab_at = Instant::now(); }
-        ui.separator();
+        if !self.status.is_empty() {
+            let c = if self.status_is_error { pal.danger } else { pal.muted };
+            ui.label(RichText::new(&self.status).color(c));
+        }
 
         let k = super::ease(self.tab_at.elapsed().as_secs_f32() / 0.4);
         if k < 1.0 { ctx.request_repaint(); }
@@ -388,18 +405,76 @@ impl SpaceView {
         let space = self.space;
         let veh_filter = |v: &Vehicle, q: &str| contains(&v.display(), q) || contains_opt(&v.fleet_number, q) || contains_opt(&v.plate, q) || contains_opt(&v.notes, q) || contains_opt(&v.brand, q) || contains_opt(&v.model, q)
             || contains(&crate::options::summary(&v.options), q);
-        let stats = if self.filter.borrow().open { super::filters::Stats::compute(&self.data.vehicles) } else { Default::default() };
+        let dark = ui.visuals().dark_mode;
+        let pal = theme::palette(dark);
+        let (mut add, mut merge, mut fetch) = (false, false, false);
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Rechercher un véhicule…").desired_width(260.0).margin(egui::vec2(12.0, 7.0)));
+            if !self.search.is_empty() && ui.small_button("×").on_hover_text("Effacer la recherche").clicked() { self.search.clear(); }
+            self.filter.borrow_mut().button(ui);
+            let mut table_mode = !self.cards;
+            if super::fx::segmented(ui, "Cartes", "Tableau", &mut table_mode, dark) { self.cards = !table_mode; self.tab_at = Instant::now(); }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if super::fx::primary_button(ui, "+ Ajouter un véhicule").clicked() { add = true; }
+                if ui.add(egui::Button::new("Doublons…").rounding(16.0).min_size(egui::vec2(0.0, 32.0))).on_hover_text("Cherche les véhicules en double (même n° de parc, ou « 723 » et « 723 Solaris… ») et propose de les rassembler").clicked() { merge = true; }
+                if self.space == Space::Game {
+                    let running = self.tm_browser.is_some();
+                    if ui.add_enabled(!running, egui::Button::new("Récupérer depuis le site").rounding(16.0).min_size(egui::vec2(0.0, 32.0))).on_hover_text("Ouvre Transport Manager dans une fenêtre : connectez-vous, ouvrez la liste des véhicules et cliquez sur le bouton bleu. Parcora lit chaque fiche (places, portes, kilométrage, CT…).").clicked() { fetch = true; }
+                }
+            });
+        });
+        ui.add_space(4.0);
+        if merge { self.open_merge(true); }
+        if fetch { self.start_tm_browser(); }
+        if add {
+            if space == Space::Fleet { self.data.vehicles.insert(0, Vehicle { category: default_category(space), ..Vehicle::default() }); self.search.clear(); }
+            else { ui.data_mut(|d| d.insert_temp(Id::new("wizard-request"), true)); }
+        }
+        self.filter.borrow_mut().chips(ui);
+        let filter_open = self.filter.borrow().open;
+        let stats = if filter_open { super::filters::Stats::compute(&self.data.vehicles) } else { Default::default() };
         let snapshot = self.filter.borrow().clone();
-        let filter = &self.filter;
-        let mut toolbar = |ui: &mut Ui| filter.borrow_mut().button(ui);
-        let mut panel = |ui: &mut Ui| filter.borrow_mut().panel(ui, &stats);
+        let mut flt = self.filter.take();
         let keep = |v: &Vehicle| snapshot.matches(v);
+        let q = self.search.trim().to_lowercase();
+        let visible: Vec<usize> = (0..self.data.vehicles.len()).filter(|&i| { let v = &self.data.vehicles[i]; (q.is_empty() || veh_filter(v, &q)) && keep(v) }).collect();
+        ui.label(RichText::new(if visible.len() == self.data.vehicles.len() { format!("{} véhicule(s)", visible.len()) } else { format!("{} véhicule(s) sur {}", visible.len(), self.data.vehicles.len()) }).color(pal.muted));
+        ui.add_space(4.0);
+        let mut edit_idx: Option<usize> = None;
+        let avail_h = ui.available_height();
+        let cards = self.cards;
+        let t_anim = self.tab_at.elapsed().as_secs_f32();
+        let folder = self.data_folder.clone();
+        ui.horizontal_top(|ui| {
+            if filter_open {
+                ui.allocate_ui_with_layout(egui::vec2(250.0, avail_h), Layout::top_down(Align::LEFT), |ui| { ui.set_width(250.0); flt.panel(ui, &stats); });
+                ui.add_space(10.0);
+            }
+            let w = ui.available_width();
+            ui.allocate_ui_with_layout(egui::vec2(w, avail_h), Layout::top_down(Align::LEFT), |ui| {
+                ui.set_width(w);
+                if cards { edit_idx = vehicle_cards(ui, &self.data.vehicles, &visible, space, &folder, t_anim, dark); }
+                else { self.vehicles_table(ui, &veh_filter, &keep); }
+            });
+        });
+        *self.filter.borrow_mut() = flt;
+        if let Some(i) = edit_idx {
+            let v = &self.data.vehicles[i];
+            self.search = v.fleet_number.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| v.display());
+            self.cards = false; self.tab_at = Instant::now();
+        }
+        if ui.data_mut(|d| d.remove_temp::<bool>(Id::new("wizard-request"))).unwrap_or(false) { let existing = self.data.vehicles.iter().filter_map(|v| v.fleet_number.clone()).collect();
+            self.wizard = Some(super::wizard::VehicleWizard::new(self.data_folder.clone(), if space == Space::Game { super::wizard::Mode::Game } else { super::wizard::Mode::Personal }, existing)); }
+    }
+
+    fn vehicles_table(&mut self, ui: &mut Ui, veh_filter: &dyn Fn(&Vehicle, &str) -> bool, keep: &dyn Fn(&Vehicle) -> bool) {
+        let space = self.space;
         let new_vehicle = move || Vehicle { category: default_category(space), ..Vehicle::default() };
         let mut open_options: Option<Id> = None;
         match space {
             Space::Game => editable_table_f(ui, "veh-game",
                 &[("N° de parc", 90.0), ("Marque", 160.0), ("Modèle", 190.0), ("Places", 70.0), ("Portes", 70.0), ("Carburant", 110.0), ("Date limite CT", 120.0), ("Options", 130.0), ("Observation", 320.0)],
-                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
+                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, |v: &Vehicle, q: &str| veh_filter(v, q),
                 |ui, id, c, v| match c {
                     0 => opt_text_cell(ui, &mut v.fleet_number),
                     1 => { let cat = v.category; suggest_cell(ui, id, &mut v.brand, || catalog::brands(cat), &|_| None) }
@@ -413,10 +488,10 @@ impl SpaceView {
                         if ui.button(if n == 0 { "Options…".to_string() } else { format!("Options ({n})…") }).on_hover_text("Options d'usine, d'atelier, SAEIV, girouettes, billettique, personnalisation").clicked() { open_options = Some(id); }
                     }
                     _ => opt_text_cell(ui, &mut v.notes),
-                }, &mut toolbar, &mut panel, &keep),
+                }, &mut |_| {}, &mut |_| {}, &keep, false),
             Space::Personal => editable_table_f(ui, "veh-perso",
                 &[("Nom", 140.0), ("Marque", 110.0), ("Modèle", 120.0), ("Catégorie", 110.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Statut", 120.0), ("Notes", 220.0)],
-                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
+                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, |v: &Vehicle, q: &str| veh_filter(v, q),
                 |ui, id, c, v| match c {
                     0 => text_cell(ui, &mut v.name),
                     1 => opt_text_cell(ui, &mut v.brand),
@@ -429,10 +504,10 @@ impl SpaceView {
                     8 => enum_combo(ui, id, &mut v.energy, EnergyType::ALL, |x| x.label()),
                     9 => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
                     _ => opt_text_cell(ui, &mut v.notes),
-                }, &mut toolbar, &mut panel, &keep),
+                }, &mut |_| {}, &mut |_| {}, &keep, false),
             Space::Fleet => editable_table_f(ui, "veh-fleet",
                 &[("N° parc", 80.0), ("Catégorie", 150.0), ("Marque", 160.0), ("Modèle", 190.0), ("Immatriculation", 120.0), ("VIN", 140.0), ("Année", 70.0), ("Km", 90.0), ("Énergie", 110.0), ("Assises", 70.0), ("Debout", 70.0), ("Norme Euro", 90.0), ("Statut", 120.0)],
-                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, veh_filter,
+                &mut self.data.vehicles, "Ajouter un véhicule", new_vehicle, &mut self.search, |v: &Vehicle, q: &str| veh_filter(v, q),
                 |ui, id, c, v| match c {
                     0 => opt_text_cell(ui, &mut v.fleet_number),
                     1 => enum_combo(ui, id, &mut v.category, FLEET_CATS, |x| x.label()),
@@ -447,10 +522,8 @@ impl SpaceView {
                     10 => opt_int_cell(ui, id, &mut v.seats_standing),
                     11 => opt_text_cell(ui, &mut v.euro_norm),
                     _ => enum_combo(ui, id, &mut v.status, VehicleStatus::ALL, |x| x.label()),
-                }, &mut toolbar, &mut panel, &keep),
+                }, &mut |_| {}, &mut |_| {}, &keep, false),
         }
-        if ui.data_mut(|d| d.remove_temp::<bool>(Id::new("wizard-request"))).unwrap_or(false) { let existing = self.data.vehicles.iter().filter_map(|v| v.fleet_number.clone()).collect();
-            self.wizard = Some(super::wizard::VehicleWizard::new(self.data_folder.clone(), if space == Space::Game { super::wizard::Mode::Game } else { super::wizard::Mode::Personal }, existing)); }
         if let Some(oid) = open_options {
             let n = self.data.vehicles.len();
             self.options_for = (0..n).find(|&i| Id::new(("veh-game", i, 7usize)) == oid).map(|i| (i, n));
@@ -796,15 +869,15 @@ fn veh_match(vs: &[(i64, String)], id: i64, q: &str) -> bool { vs.iter().any(|(i
 #[allow(clippy::too_many_arguments)]
 fn editable_table<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec<T>, add_label: &str, new_row: impl Fn() -> T,
     search: &mut String, matches: impl Fn(&T, &str) -> bool, cell: impl FnMut(&mut Ui, Id, usize, &mut T)) {
-    editable_table_f(ui, id, cols, rows, add_label, new_row, search, matches, cell, &mut |_| {}, &mut |_| {}, &|_| true)
+    editable_table_f(ui, id, cols, rows, add_label, new_row, search, matches, cell, &mut |_| {}, &mut |_| {}, &|_| true, true)
 }
 
 /// Même tableau avec des filtres : `toolbar` ajoute des boutons à côté de la recherche, `panel` s'affiche sous la barre, `keep` retient les lignes.
 fn editable_table_f<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut Vec<T>, add_label: &str, new_row: impl Fn() -> T,
     search: &mut String, matches: impl Fn(&T, &str) -> bool, mut cell: impl FnMut(&mut Ui, Id, usize, &mut T),
-    toolbar: &mut dyn FnMut(&mut Ui), panel: &mut dyn FnMut(&mut Ui), keep: &dyn Fn(&T) -> bool) {
+    toolbar: &mut dyn FnMut(&mut Ui), panel: &mut dyn FnMut(&mut Ui), keep: &dyn Fn(&T) -> bool, show_header: bool) {
     let pending_id = Id::new((id, "pending-delete"));
-    ui.horizontal(|ui| {
+    if show_header { ui.horizontal(|ui| {
         if ui.button(format!("+ {add_label}")).clicked() {
             // Véhicules personnels : l'ajout passe par l'assistant plein écran
             if id == "veh-perso" || id == "veh-game" { ui.data_mut(|d| d.insert_temp(Id::new("wizard-request"), true)); } else { rows.insert(0, new_row()); search.clear(); }
@@ -812,12 +885,10 @@ fn editable_table_f<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut V
         ui.add(egui::TextEdit::singleline(search).hint_text("Rechercher…").desired_width(220.0));
         if !search.is_empty() && ui.small_button("×").on_hover_text("Effacer la recherche").clicked() { search.clear(); }
         toolbar(ui);
-    });
-    panel(ui);
+    }); panel(ui); }
     let q = search.trim().to_lowercase();
     let visible: Vec<usize> = (0..rows.len()).filter(|&i| (q.is_empty() || matches(&rows[i], &q)) && keep(&rows[i])).collect();
-    ui.label(if visible.len() == rows.len() { format!("{} ligne(s)", rows.len()) } else { format!("{} ligne(s) sur {}", visible.len(), rows.len()) });
-    ui.add_space(2.0);
+    if show_header { ui.label(if visible.len() == rows.len() { format!("{} ligne(s)", rows.len()) } else { format!("{} ligne(s) sur {}", visible.len(), rows.len()) }); ui.add_space(2.0); }
     let mut delete: Option<usize> = None;
     egui::ScrollArea::horizontal().auto_shrink([false; 2]).show(ui, |ui| {
         let mut tb = TableBuilder::new(ui).striped(true).resizable(true).cell_layout(Layout::left_to_right(Align::Center)).column(Column::exact(30.0));
@@ -848,4 +919,94 @@ fn editable_table_f<T>(ui: &mut Ui, id: &str, cols: &[(&str, f32)], rows: &mut V
             if go && i < rows.len() { rows.remove(i); }
         }
     }
+}
+
+/// Vue « Cartes » : une carte par véhicule. Retourne l'indice du véhicule à modifier (clic sur la carte).
+#[allow(clippy::too_many_arguments)]
+fn vehicle_cards(ui: &mut Ui, vehicles: &[Vehicle], visible: &[usize], space: Space, folder: &std::path::Path, t: f32, dark: bool) -> Option<usize> {
+    let pal = theme::palette(dark);
+    let mut edit = None;
+    if visible.is_empty() { ui.label(RichText::new("Aucun véhicule ne correspond à cette recherche ou à ces filtres.").color(pal.muted)); return None; }
+    egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+        let gap = 14.0;
+        let cols = (((ui.available_width() + gap) / (300.0 + gap)).floor() as usize).max(1);
+        let w = ((ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32).floor().max(180.0);
+        let h = 138.0;
+        let rows = (visible.len() + cols - 1) / cols;
+        let (area, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), rows as f32 * (h + gap)), egui::Sense::hover());
+        for (n, &i) in visible.iter().enumerate() {
+            let v = &vehicles[i];
+            let (r, c) = (n / cols, n % cols);
+            let base = egui::Rect::from_min_size(area.min + egui::vec2(c as f32 * (w + gap), r as f32 * (h + gap)), egui::vec2(w, h));
+            if !ui.is_rect_visible(base.expand(40.0)) { continue; }
+            let k = super::fx::stagger(t, n.min(14), 0.03, 0.4);
+            let id = ui.id().with(("vcard", v.id, i));
+            let resp = ui.interact(base, id, egui::Sense::click());
+            let hot = ui.ctx().animate_bool_with_time(id.with("hot"), resp.hovered(), 0.15);
+            if k < 1.0 { ui.ctx().request_repaint(); }
+            let rect = base.translate(egui::vec2(0.0, (1.0 - k) * 14.0 - hot * 3.0));
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+            child.set_opacity(k);
+            let p = child.painter().clone();
+            if hot > 0.0 { p.add(egui::epaint::Shadow { offset: egui::vec2(0.0, 5.0), blur: 14.0, spread: 0.0, color: Color32::from_black_alpha((30.0 * hot) as u8) }.as_shape(rect, 16.0)); }
+            p.rect_filled(rect, 16.0, pal.surface);
+            p.rect_stroke(rect, 16.0, egui::Stroke::new(1.0_f32 + hot * 0.6, super::lerp_color(pal.border, theme::accent_text(dark), hot)));
+            // logo + titre
+            let tile = egui::Rect::from_min_size(rect.min + egui::vec2(16.0, 14.0), egui::vec2(42.0, 42.0));
+            let brand = v.brand.clone().unwrap_or_default();
+            if brand.is_empty() { p.rect_filled(tile, 10.0, pal.surface_alt); } else { super::wizard::paint_brand_logo(&mut child, folder, &brand, tile); }
+            let title = v.fleet_number.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| v.display());
+            let sub = [v.brand.clone(), v.model.clone()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+            let ct_w = 96.0;
+            let mut tg = child.painter().layout(title, egui::FontId::proportional(17.0), pal.text, w - 42.0 - 48.0 - ct_w);
+            tg = if tg.rows.len() > 1 { child.painter().layout_no_wrap("…".into(), egui::FontId::proportional(17.0), pal.text) } else { tg };
+            p.galley_with_override_text_color(rect.min + egui::vec2(68.0, 14.0), tg, pal.text);
+            let sg = child.painter().layout(sub, egui::FontId::proportional(13.0), pal.muted, w - 68.0 - 16.0 - ct_w);
+            p.galley_with_override_text_color(rect.min + egui::vec2(68.0, 36.0), sg, pal.muted);
+            // pastille CT
+            if let Some(d) = v.ct_due {
+                let days = (d - today()).num_days();
+                let (bg, fg, label) = if days < 0 { (pal.danger_soft, pal.danger, "CT échu".to_string()) }
+                    else if days <= 30 { (pal.warn_soft, if dark { Color32::from_rgb(0xF8, 0xC7, 0x7A) } else { Color32::from_rgb(0x7A, 0x3E, 0x00) }, format!("CT {}", d.format("%d/%m"))) }
+                    else { (if dark { Color32::from_rgb(0x17, 0x38, 0x2A) } else { Color32::from_rgb(0xDD, 0xF3, 0xE4) }, if dark { Color32::from_rgb(0x8F, 0xE0, 0xAE) } else { Color32::from_rgb(0x14, 0x53, 0x2D) }, format!("CT {}", d.format("%m/%Y"))) };
+                let g = child.painter().layout_no_wrap(label, egui::FontId::proportional(12.5), fg);
+                let pr = egui::Rect::from_min_size(egui::pos2(rect.right() - 14.0 - g.size().x - 20.0, rect.top() + 16.0), egui::vec2(g.size().x + 20.0, 24.0));
+                p.rect_filled(pr, 12.0, bg);
+                p.galley_with_override_text_color(pr.center() - g.size() / 2.0, g, fg);
+            }
+            // caractéristiques
+            let mut specs: Vec<String> = Vec::new();
+            match space {
+                Space::Personal => {
+                    if let Some(y) = v.year { specs.push(y.to_string()); }
+                    if v.mileage > 0 { specs.push(format!("{} km", v.mileage)); }
+                    if let Some(pl) = v.plate.as_deref().filter(|s| !s.trim().is_empty()) { specs.push(pl.to_string()); }
+                }
+                _ => {
+                    if let Some(n) = v.seats_sitting { specs.push(format!("{n} places")); }
+                    if let Some(n) = v.doors { specs.push(format!("{n} portes")); }
+                    if space == Space::Fleet && v.mileage > 0 { specs.push(format!("{} km", v.mileage)); }
+                }
+            }
+            specs.push(v.energy.label().to_string());
+            p.text(rect.min + egui::vec2(16.0, 76.0), egui::Align2::LEFT_CENTER, specs.join("  ·  "), egui::FontId::proportional(13.0), pal.text);
+            // étiquettes d'options
+            let mut tags: Vec<String> = crate::options::lines(&v.options).into_iter().flat_map(|(label, val)| val.split(|c| c == '|' || c == ',').map(|s| { let s = s.trim(); if s == "Oui" { label.rsplit(" - ").next().unwrap_or(&label).to_string() } else { s.to_string() } }).collect::<Vec<_>>()).filter(|s| !s.is_empty() && s != "Non").collect();
+            let extra = tags.len().saturating_sub(3);
+            tags.truncate(3);
+            if extra > 0 { tags.push(format!("+{extra}")); }
+            let mut x = rect.left() + 16.0;
+            for tag in tags {
+                let g = child.painter().layout_no_wrap(tag, egui::FontId::proportional(12.0), pal.muted);
+                let tr = egui::Rect::from_min_size(egui::pos2(x, rect.bottom() - 16.0 - 24.0), egui::vec2(g.size().x + 18.0, 24.0));
+                if tr.right() > rect.right() - 12.0 { break; }
+                p.rect_filled(tr, 12.0, pal.surface_alt);
+                p.galley_with_override_text_color(tr.center() - g.size() / 2.0, g, pal.muted);
+                x = tr.right() + 6.0;
+            }
+            if resp.hovered() { ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::PointingHand); }
+            if resp.on_hover_text("Cliquer pour modifier ce véhicule").clicked() { edit = Some(i); }
+        }
+    });
+    edit
 }

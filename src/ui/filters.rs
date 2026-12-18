@@ -136,14 +136,13 @@ impl VehicleFilter {
     pub fn button(&mut self, ui: &mut Ui) {
         let n = self.active_count();
         let text = if n > 0 { format!("Filtres ({n})") } else { "Filtres".to_string() };
-        let label = if self.open { format!("{text} : masquer") } else { text };
+        let label = text;
         let b = egui::Button::new(if n > 0 { RichText::new(label).color(Color32::WHITE) } else { RichText::new(label) });
-        if ui.add(if n > 0 { b.fill(super::theme::PRIMARY) } else { b }).on_hover_text("Filtrer par marque, carburant, CT, places et par option").clicked() { self.open = !self.open; }
+        if ui.add((if n > 0 { b.fill(super::theme::PRIMARY) } else { b }).rounding(16.0).min_size(egui::vec2(0.0, 32.0)).selected(self.open)).on_hover_text("Filtrer par marque, carburant, CT, places et par option").clicked() { self.open = !self.open; }
     }
 
-    /// Panneau de filtres (sous la barre de recherche) et filtres actifs.
-    pub fn panel(&mut self, ui: &mut Ui, stats: &Stats) {
-        let before = (self.active_count(), format!("{:?}{:?}{:?}{:?}{:?}{}{}", self.brands, self.energies, self.categories, self.statuses, self.options, self.seats_min, self.seats_max), self.ct);
+    /// Filtres actifs sous forme de pastilles retirables.
+    pub fn chips(&mut self, ui: &mut Ui) {
         let labels = self.active_labels();
         if !labels.is_empty() {
             let (mut remove, mut clear_all): (Option<Tag>, bool) = (None, false);
@@ -153,11 +152,15 @@ impl VehicleFilter {
             });
             if clear_all { self.clear(); } else if let Some(t) = remove { self.remove(&t); }
         }
-        if self.open {
-            egui::Frame::group(ui.style()).show(ui, |ui| {
-              ui.set_width(ui.available_width());
-              egui::ScrollArea::vertical().id_salt("flt-scroll").max_height(300.0).auto_shrink([false, true]).show(ui, |ui| {
-                ui.label(RichText::new("Véhicule").strong());
+    }
+
+    /// Panneau latéral de filtres (à cocher), avec compteurs.
+    pub fn panel(&mut self, ui: &mut Ui, stats: &Stats) {
+        let before = format!("{:?}{:?}{:?}{:?}{:?}{}{}{:?}", self.brands, self.energies, self.categories, self.statuses, self.options, self.seats_min, self.seats_max, self.ct);
+        {
+            {
+              egui::ScrollArea::vertical().id_salt("flt-scroll").auto_shrink([false, false]).show(ui, |ui| {
+                ui.label(RichText::new("Filtres").size(17.0).strong());
                 row(ui, "Marque", |ui| for (b, n) in &stats.brands { if chip(ui, &format!("{b} ({n})"), self.brands.contains(b)) { toggle_set(&mut self.brands, b); } });
                 row(ui, "Carburant", |ui| for (e, n) in &stats.energies { if chip(ui, &format!("{} ({n})", e.label()), self.energies.contains(e)) { toggle(&mut self.energies, *e); } });
                 row(ui, "Catégorie", |ui| for (c, n) in &stats.categories { if chip(ui, &format!("{} ({n})", c.label()), self.categories.contains(c)) { toggle(&mut self.categories, *c); } });
@@ -197,9 +200,9 @@ impl VehicleFilter {
                     }
                 }
               });
-            });
+            }
         }
-        let after = (self.active_count(), format!("{:?}{:?}{:?}{:?}{:?}{}{}", self.brands, self.energies, self.categories, self.statuses, self.options, self.seats_min, self.seats_max), self.ct);
+        let after = format!("{:?}{:?}{:?}{:?}{:?}{}{}{:?}", self.brands, self.energies, self.categories, self.statuses, self.options, self.seats_min, self.seats_max, self.ct);
         if before != after { ui.ctx().request_repaint(); }
     }
 }
@@ -214,7 +217,9 @@ fn field_title(key: &str, label: &str) -> String {
 fn chip(ui: &mut Ui, text: &str, selected: bool) -> bool { ui.add(egui::Button::new(text).selected(selected)).clicked() }
 
 fn row(ui: &mut Ui, title: &str, content: impl FnOnce(&mut Ui)) {
-    ui.horizontal_wrapped(|ui| { ui.add_sized([130.0, 20.0], egui::Label::new(RichText::new(title).color(ui.visuals().weak_text_color()))); content(ui); });
+    ui.add_space(4.0);
+    ui.label(RichText::new(title.to_uppercase()).small().strong().color(ui.visuals().weak_text_color()));
+    ui.horizontal_wrapped(|ui| { content(ui); });
 }
 
 #[cfg(test)]

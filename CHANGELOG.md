@@ -2,6 +2,14 @@
 
 Chaque mise à jour incrémente le numéro dans le fichier `VERSION` ; le workflow GitHub publie alors automatiquement une release `vX.Y.Z` avec `Parcora.exe`.
 
+## 0.18.0 - 18 décembre 2026
+- Nouvelle interface sur tout le logiciel : coins arrondis, nouvelles couleurs claires et sombres, boutons en pastilles.
+- Nouvel accueil : trois grandes cartes colorées (Transport Manager, Véhicules personnels, Transport de voyageurs) avec leur icône, le nombre de véhicules qui monte progressivement et les alertes ; recherche dans tous les espaces ; échéances à surveiller ; derniers véhicules ajoutés.
+- Dans chaque espace, nouvelle barre du haut : bouton « Accueil », nom de l'espace, onglets en pastilles (avec le nombre d'alertes), puis Enregistrer, Importer, Exporter et Paramètres.
+- Onglet Véhicules : bascule « Cartes / Tableau ». La vue Cartes affiche un logo de marque, le n° de parc, le modèle, l'état du contrôle technique, les caractéristiques et les options ; un clic ouvre le véhicule dans le tableau pour le modifier. Les filtres passent dans un panneau à gauche ; « Doublons… » et « Récupérer depuis le site » rejoignent la barre d'outils.
+- Le choix du thème clair ou sombre est maintenant dans Paramètres (Apparence) ; les boutons Sauvegarder maintenant et Restaurer y sont aussi.
+- Animations : apparition décalée des cartes, survol avec légère élévation et ombre, onglets et bascule animés, compteurs, fondu entre les écrans.
+
 ## 0.17.1 - 7 décembre 2026
 - Filtres : un choix « Aucun » est ajouté aux options à cases à cocher (billettique, atelier, SAEIV). Il sélectionne les véhicules qui n'ont aucune option de ce groupe, par exemple ceux sans billettique ; il s'exclut avec les autres choix du même groupe.
 
